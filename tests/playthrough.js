@@ -54,6 +54,8 @@ assert(out.includes('NON TERMINÉ'), 'certificat avant la fin : mention « Non t
 assert(certModalOpened === 1, 'certificat avant la fin : la pop-up s\'ouvre quand même');
 let s0 = game.getStats();
 assert(s0.finished === false && s0.missionsDone === 0, 'getStats avant la fin : statut non terminé, 0 mission');
+out = run('quete-ia');
+assert(out.includes('après les 18 missions') && !game.state.ia, 'quete-ia avant la fin : verrouillée');
 out = run('cat README.txt');
 assert(out.includes('mission_01.txt'), 'README oriente vers la mission 1');
 out = run('cat missions/mission_01.txt');
@@ -307,6 +309,186 @@ assert(out.includes('Change Mode'), 'man affiche le manuel');
 out = run('history');
 assert(out.includes('sudo apt update'), 'history retrace les commandes');
 
+(async () => {
+
+/* ============================================================
+ * Quête IA (bonus non certifié) — IA simulée, aucun appel réseau
+ * ============================================================ */
+console.log('\n— Quête IA : génération contrôlée —');
+const Q = require('../js/quete-ia.js');
+const D = '~/quete_ia';
+const DEFIS_IA = [
+  { // 1. valide : redirections + affichage
+    titre: 'La playlist de la webradio', notions: ['redirections', 'affichage'],
+    consigne: 'Crée le fichier ~/quete_ia/defi_1/playlist.txt avec deux lignes :\nIntro puis Jingle. Affiche-le ensuite pour vérifier.',
+    indices: ['Pense aux redirections de la mission 6.', 'Une redirection écrase, l\'autre ajoute.', 'Affiche le fichier pour finir.'],
+    setup: [{ type: 'dossier', chemin: `${D}/defi_1` }],
+    verifs: [{ type: 'nb_lignes_min', chemin: `${D}/defi_1/playlist.txt`, n: 2 },
+      { type: 'contient', chemin: `${D}/defi_1/playlist.txt`, texte: 'jingle' },
+      { type: 'fichier_affiche', chemin: `${D}/defi_1/playlist.txt` }],
+    solution: [`echo "Intro" > ${D}/defi_1/playlist.txt`, `echo "Jingle" >> ${D}/defi_1/playlist.txt`, `cat ${D}/defi_1/playlist.txt`],
+    bravo: 'Playlist prête !',
+  },
+  { // 2. rejeté : la consigne nomme une commande
+    titre: 'Défi trop bavard', notions: ['grep'],
+    consigne: 'Utilise grep pour trouver le mot SECRET.',
+    indices: ['a', 'b', 'c'], setup: [{ type: 'fichier', chemin: `${D}/defi_2/a.txt`, contenu: 'SECRET\n' }],
+    verifs: [{ type: 'commande_utilisee', nom: 'grep' }], solution: [`grep -r SECRET ${D}/defi_2`],
+  },
+  { // 3. rejeté : déjà réussi juste après la préparation
+    titre: 'Défi déjà gagné', notions: ['fichiers'],
+    consigne: 'Vérifie que le fichier existe.', indices: ['a', 'b', 'c'],
+    setup: [{ type: 'fichier', chemin: `${D}/defi_3/ok.txt`, contenu: 'ok\n' }],
+    verifs: [{ type: 'existe', chemin: `${D}/defi_3/ok.txt` }], solution: [`ls ${D}/defi_3`],
+  },
+  { // 4. rejeté : la solution ne réussit pas le défi
+    titre: 'Défi impossible', notions: ['droits'],
+    consigne: 'Mets les droits 700 sur le fichier.', indices: ['a', 'b', 'c'],
+    setup: [{ type: 'fichier', chemin: `${D}/defi_4/x.sh`, contenu: 'echo x\n' }],
+    verifs: [{ type: 'droits', chemin: `${D}/defi_4/x.sh`, valeur: '700' }], solution: [`chmod 755 ${D}/defi_4/x.sh`],
+  },
+  { // 5. valide : recherche dans le contenu
+    titre: 'Le mot de passe du studio', notions: ['recherche', 'redirections'],
+    consigne: 'Un mot de passe suit « CODE- » dans les archives de\n~/quete_ia/defi_5. Écris-le seul dans ~/quete_ia/defi_5/reponse.txt.',
+    indices: ['Cherche dans le contenu de tous les fichiers.', 'Fouille récursivement le dossier archives.', 'Écris le mot trouvé avec une redirection.'],
+    setup: [{ type: 'fichier', chemin: `${D}/defi_5/archives/2024/notes.txt`, contenu: 'rien\n' },
+      { type: 'fichier', chemin: `${D}/defi_5/archives/2025/studio.txt`, contenu: 'CODE-ZEPHYR\n' }],
+    verifs: [{ type: 'contient', chemin: `${D}/defi_5/reponse.txt`, texte: 'ZEPHYR' },
+      { type: 'commande_utilisee', nom: 'grep' }],
+    solution: [`grep -r CODE ${D}/defi_5/archives`, `echo "ZEPHYR" > ${D}/defi_5/reponse.txt`],
+  },
+  { // 6. valide : page web (éditeur + test local)
+    titre: 'La page du concert', notions: ['publier une page', 'tester en local'],
+    consigne: 'Crée la page /var/www/html/defi_6.html avec un sous-titre <h2>\net vérifie-la à l\'adresse localhost/defi_6.html.',
+    indices: ['La page appartient à root.', 'Ouvre l\'éditeur en administrateur.', 'Interroge ensuite l\'adresse.'],
+    setup: [],
+    verifs: [{ type: 'contient', chemin: '/var/www/html/defi_6.html', texte: '<h2>' },
+      { type: 'page_testee', chemin: '/var/www/html/defi_6.html' }],
+    solution: [{ editeur: '/var/www/html/defi_6.html', sudo: true, contenu: '<h2>Concert MMI</h2>\n' }, 'curl localhost/defi_6.html'],
+  },
+  { // 7. valide : droits numériques + contrôle
+    titre: 'Le script de montage', notions: ['droits numériques'],
+    consigne: 'Le script ~/quete_ia/defi_7/monter.sh doit être lisible et\nexécutable par toi et ton groupe, modifiable par toi seul,\ninaccessible aux autres. Affiche ensuite ses droits.',
+    indices: ['r = 4, w = 2, x = 1.', 'Calcule les 3 chiffres.', 'Affiche la liste détaillée pour finir.'],
+    setup: [{ type: 'fichier', chemin: `${D}/defi_7/monter.sh`, contenu: '#!/bin/bash\necho montage\n' }],
+    verifs: [{ type: 'droits', chemin: `${D}/defi_7/monter.sh`, valeur: '750' },
+      { type: 'droits_affiches', chemin: `${D}/defi_7/monter.sh` }],
+    solution: [`chmod 750 ${D}/defi_7/monter.sh`, `ls -l ${D}/defi_7`],
+  },
+];
+let promptRecu = null;
+game.ui.callAI = async (system, user) => {
+  promptRecu = { system, user };
+  return { texte: 'Voici les défis :\n```json\n' + JSON.stringify({ defis: DEFIS_IA }) + '\n```', fournisseur: 'mammouth' };
+};
+outputLog = [];
+const p1 = game.startAIQuest(null, []);
+assert(game.iaLoading === true, 'quete-ia : génération en cours (asynchrone)');
+out = run('quete-ia');
+assert(out.includes('patiente'), 'quete-ia pendant la génération : pas de double demande');
+await p1;
+const ia = game.state.ia;
+assert(promptRecu && promptRecu.system.includes('quete_ia/defi_N') && promptRecu.system.includes('grep [-r]'),
+  'La demande à l\'IA décrit les règles et les commandes simulées');
+assert(ia && ia.status === 'active' && ia.defis.length === 4, 'Quête IA créée avec 4 défis');
+assert(ia.defis.map(d => d.titre).join('|') === 'La playlist de la webradio|Le mot de passe du studio|La page du concert|Le script de montage',
+  'Seuls les défis valides sont retenus (commande nommée, déjà réussi, solution fausse : rejetés)');
+assert(ia.nbSecours === 0 && ia.defis.every(d => d.source === 'ia'), 'Aucun défi de secours nécessaire');
+assert(!JSON.stringify(ia).includes('solution'), 'Les solutions ne sont ni gardées ni sauvegardées');
+assert(game.fs.isFile('/home/etudiant/missions/quete_ia_1.txt'), 'Consignes du défi 1 écrites dans ~/missions');
+
+/** Joue une ligne de solution (chaîne ou étape d'éditeur). */
+function jouer(l) {
+  if (typeof l === 'string') return run(l);
+  editorRequest = null;
+  run(`${l.sudo ? 'sudo ' : ''}nano ${l.editeur}`);
+  game.saveFromEditor(editorRequest.path, l.contenu, editorRequest.user);
+  return '';
+}
+const surDefi = (n, label) => assert(game.state.ia.status === 'active' && game.state.ia.index === n - 1, `${label} (défi IA attendu : ${n})`);
+
+console.log('\n— Quête IA : on joue les 4 défis —');
+out = run('cat missions/quete_ia_1.txt');
+assert(out.includes('QUÊTE IA — DÉFI 1/4') && out.includes('NON certifiée'), 'Le défi 1 se lit avec cat, mention « non certifiée »');
+jouer(DEFIS_IA[0].solution[0]); jouer(DEFIS_IA[0].solution[1]);
+surDefi(1, 'Fichier écrit mais pas encore affiché : pas validé');
+jouer(DEFIS_IA[0].solution[2]);
+surDefi(2, 'Fichier affiché : défi IA 1 validé');
+out = run('indice');
+assert(out.includes('Quête IA, défi 2') && out.includes('Cherche dans le contenu'), 'indice : indices du défi IA en cours');
+out = run('mission');
+assert(out.includes('quete_ia_2.txt'), 'mission : rappelle le défi IA en cours');
+run(`echo "ZEPHYR" > ${D}/defi_5/reponse.txt`);
+surDefi(2, 'Bonne réponse sans avoir cherché : pas validé (commande de recherche exigée)');
+jouer(DEFIS_IA[4].solution[0]);
+surDefi(3, 'Recherche faite : défi IA 2 validé');
+jouer(DEFIS_IA[5].solution[0]);
+surDefi(3, 'Page créée mais pas testée : pas validé');
+jouer(DEFIS_IA[5].solution[1]);
+surDefi(4, 'Page testée : défi IA 3 validé');
+out = run('progression');
+assert(out.includes('18/18') && out.includes('Quête IA (bonus non certifié) : 3/4'), 'progression : missions + Quête IA');
+const avantFin = certModalOpened;
+jouer(DEFIS_IA[6].solution[0]);
+assert(game.state.ia.status === 'active', 'chmod seul : pas encore validé');
+jouer(DEFIS_IA[6].solution[1]);
+assert(game.state.ia.status === 'done', 'Droits affichés : Quête IA terminée');
+assert(certModalOpened === avantFin + 1, 'Fin de la Quête IA : la pop-up du certificat s\'ouvre');
+const st = game.getStats();
+assert(st.finished && st.missionsDone === 18 && st.ia && st.ia.reussis === 4 && st.ia.total === 4,
+  'getStats : 18/18 missions certifiées + Quête IA 4/4 à part');
+assert(game.state.history[st.ia.historyStart] === 'quete-ia'
+  && game.state.history[st.ia.historyStart - 1] === 'history',
+  'Le début de la Quête IA est repéré dans l\'historique (séparateur dans le PDF)');
+
+console.log('\n— Quête IA : contrôles complémentaires —');
+const S = require('../js/commands.js');
+const indiceFautif = { ...DEFIS_IA[6], indices: ['a', 'b', 'Lance chmod 750 puis ls -l sur le dossier.'] };
+const rIndice = Q.controler(indiceFautif, S.COMMANDS);
+assert(rIndice.defi && rIndice.indicesRemplaces === 1 && !Q.nommeUneCommande(rIndice.defi.indices[2]),
+  'Un indice qui nomme une commande est remplacé, le défi reste jouable');
+const consigneFautive = { ...DEFIS_IA[6], consigne: 'Fais un chmod 750 sur le script.' };
+assert(Q.controler(consigneFautive, S.COMMANDS).erreur, 'Une consigne qui nomme une commande fait rejeter le défi');
+const exemple = require('./fixtures/reponse_ia_exemple.json');
+const resReel = await Q.generer({ appelerIA: async () => ({ texte: exemple.texte }), Shell: S, fs: game.fs, state: game.state });
+assert(resReel.defis.length === 4 && resReel.nbSecours === 0,
+  'Réponse réelle de l\'IA (exemple de référence) : 4 défis jouables retenus après rejeu');
+
+console.log('\n— Quête IA : IA injoignable → défis de secours —');
+out = run('quete-ia');
+assert(out.includes('Attends encore'), 'Délai minimal entre deux quêtes (limite les coûts)');
+game.state.iaLastGen = 0;
+game.ui.callAI = async () => { throw new Error('réseau indisponible'); };
+outputLog = [];
+await game.startAIQuest(null, []);
+const ia2 = game.state.ia;
+assert(ia2.status === 'active' && ia2.defis.length === 4 && ia2.defis.every(d => d.source === 'secours'),
+  'IA injoignable : 4 défis de secours');
+assert(outputLog.join('').includes('pas disponible') && outputLog.join('').includes('défis de secours'),
+  'L\'étudiant est prévenu que l\'IA n\'est pas disponible');
+assert(ia2.theme === null, 'Défis de secours : pas de thème inventé');
+assert(!game.fs.exists('/home/etudiant/quete_ia/defi_1'), 'Nouvelle quête : ancien dossier ~/quete_ia vidé');
+Q.SECOURS.forEach((defi, i) => {
+  defi.solution.forEach(jouer);
+  if (i < 3) surDefi(i + 2, `Défi de secours ${i + 1} réussi`);
+});
+assert(game.state.ia.status === 'done' && game.state.ia.results.every(Boolean), 'Les 4 défis de secours sont faisables');
+assert(game.state.services.apache2 === 'running', 'Après le défi « panne », Apache tourne de nouveau');
+out = run('curl localhost');
+assert(out.includes('Portfolio MMI'), 'La page d\'accueil de l\'étudiant n\'a pas été touchée par la quête');
+
+console.log('\n— Quête IA : abandon et reprise —');
+game.state.iaLastGen = 0;
+game.ui.callAI = async () => ({ texte: JSON.stringify({ defis: DEFIS_IA }) });
+await game.startAIQuest(null, []);
+out = run('quete-ia');
+assert(out.includes('Quête IA en cours') && out.includes('--nouvelle'), 'quete-ia pendant une quête : rappel + option --nouvelle');
+game.state.iaLastGen = 0;
+const p3 = game.startAIQuest(null, ['--nouvelle']);
+await p3;
+assert(game.state.ia.status === 'active' && game.state.ia.index === 0, 'quete-ia --nouvelle : nouvelle quête générée');
+game.save();
+
 /* Sessions multi-étudiants sur le même poste */
 console.log('\n— Sessions multi-étudiants —');
 out = run('deconnexion');
@@ -326,6 +508,7 @@ const resumed3 = game3.startForPlayer('Nicolas', 'Maurin');
 assert(resumed3 === true && game3.finished === true, 'Le 1er étudiant retrouve sa partie terminée');
 assert(game3.fs.isFile('/var/www/html/index.html'), 'La sauvegarde restaure le système de fichiers');
 assert(game3.player.prenom === 'Nicolas' && game3.player.nom === 'Maurin', 'L\'identité est restaurée avec la partie');
+assert(game3.iaDefi() && game3.iaDefi().titre === 'La playlist de la webradio', 'La Quête IA en cours est restaurée avec la partie');
 
 const game4 = new Game.GameEngine(stubs);
 const resumed4 = game4.startForPlayer('  camille ', 'DUPONT');
@@ -344,3 +527,5 @@ if (failures === 0) {
   console.error(`❌ ${failures} échec(s) sur ${checks} vérifications`);
   process.exit(1);
 }
+
+})().catch((e) => { console.error('❌ Erreur inattendue :', e); process.exit(1); });

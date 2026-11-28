@@ -38,6 +38,44 @@
     output.innerHTML = '';
   }
 
+  /* ---------------- Accès à l'IA (Quête IA) ----------------
+   * Même principe que Code Coach (dépôt CCJS) : AUCUNE clé d'API dans la
+   * page. Les requêtes passent par le Cloudflare Worker qui détient les
+   * clés en secret : Mammouth AI d'abord, puis Claude (Anthropic) si
+   * Mammouth refuse (crédits épuisés, quota...). Le worker n'accepte que
+   * les pages servies depuis https://nico3807.github.io. */
+  const IA_URL = 'https://round-lake-72da.nicolas-maurin1.workers.dev/';
+  const IA_DELAI_MAX_MS = 120000;
+
+  async function callAI(system, user) {
+    const ctrl = new AbortController();
+    const minuteur = setTimeout(() => ctrl.abort(), IA_DELAI_MAX_MS);
+    try {
+      const res = await fetch(IA_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-haiku-5-5',
+          max_tokens: 8192,
+          thinking: { type: 'disabled' },
+          system,
+          messages: [{ role: 'user', content: user }],
+        }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error(`serveur IA indisponible, code ${res.status}`);
+      const data = await res.json();
+      const texte = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      return { texte, fournisseur: res.headers.get('X-AI-Provider') };
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('l\'IA met trop de temps à répondre');
+      if (e instanceof TypeError) throw new Error('serveur IA injoignable');
+      throw e;
+    } finally {
+      clearTimeout(minuteur);
+    }
+  }
+
   /* ---------------- Moteur de jeu ---------------- */
 
   const game = new Game.GameEngine({
@@ -47,6 +85,7 @@
     onStateChange: updateHeader,
     onGameFinished: openCertModal,
     onLogout: showLogin,
+    callAI,
   });
 
   function promptText() {
@@ -61,10 +100,22 @@
     const total = MISSIONS.missions.length;
     const done = game.finished ? total : game.state.missionIndex;
     const m = game.currentMission();
-    missionLabel.textContent = game.finished
-      ? '🏆 Jeu terminé — félicitations !'
-      : `Mission ${m.id}/${total} — ${m.titre}`;
-    progressBar.style.width = Math.round((done / total) * 100) + '%';
+    const ia = game.state.ia;
+    const defi = game.iaDefi();
+    if (!game.finished) {
+      missionLabel.textContent = `Mission ${m.id}/${total} — ${m.titre}`;
+      progressBar.style.width = Math.round((done / total) * 100) + '%';
+    } else if (game.iaLoading) {
+      missionLabel.textContent = '🤖 Quête IA — l\'IA prépare tes défis…';
+    } else if (defi) {
+      missionLabel.textContent = `🤖 Quête IA (non certifiée) — Défi ${ia.index + 1}/${ia.defis.length} — ${defi.titre}`;
+      progressBar.style.width = Math.round((ia.index / ia.defis.length) * 100) + '%';
+    } else {
+      missionLabel.textContent = ia && ia.status === 'done'
+        ? '🏆 Jeu terminé — 🤖 Quête IA terminée'
+        : '🏆 Jeu terminé — félicitations ! (bonus : tape « quete-ia »)';
+      progressBar.style.width = '100%';
+    }
     promptEl.textContent = promptText();
     studentLabel.textContent = game.player
       ? `👤 ${game.player.prenom} ${game.player.nom.toUpperCase()}`
@@ -275,10 +326,13 @@
     certError.textContent = '';
     certIdentity.textContent = `👤 ${game.player.prenom} ${game.player.nom.toUpperCase()}`;
     if (game.finished) {
+      const ia = game.iaStats();
       certTitle.textContent = '🏆 Certificat de réussite';
       certDesc.innerHTML = 'Félicitations, tu as terminé MMI Linux Quest !<br>'
-        + 'Ton certificat officiel en PDF (avec l\'historique de toutes tes '
-        + 'commandes) sera établi au nom de :';
+        + 'Ton certificat officiel en PDF (avec l\'historique de toutes tes commandes) '
+        + (ia ? `certifie les 18 missions. Ta Quête IA (${ia.reussis}/${ia.total} défis) y figure `
+          + 'dans une rubrique à part, <b>non certifiée</b>. ' : '')
+        + 'Il sera établi au nom de :';
     } else {
       const s = game.getStats();
       certTitle.textContent = '📜 Attestation de parcours';

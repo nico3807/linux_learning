@@ -218,6 +218,29 @@ sudo ./scripts/validation_finale.sh
 ```
 → certificat dans le terminal + pop-up du certificat PDF.
 
+### Après la mission 18 — La Quête IA (bonus, non certifié)
+Commande `quete-ia` : une IA génère 4 défis sur les notions des 18
+missions (thème tiré au hasard). Les défis changent d'un étudiant à
+l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
+étudiant, partir de la consigne (`mission`) et des indices (`indice`).
+
+- Chaque défi a été **rejoué automatiquement** avant d'être proposé : il
+  est forcément faisable avec les commandes du jeu.
+- Si l'IA est injoignable (réseau, quota), 4 **défis de secours** fixes
+  sont proposés à la place : la note cachée (fichiers cachés +
+  redirection), le dossier de presse (`chmod 600` / `755` + `ls -l`), le
+  tri des médias (`mkdir`, `mv`, `rm -r`), la panne de la page actualités
+  (`sudo systemctl start apache2`, `sudo nano /var/www/html/actus.html`,
+  `curl localhost/actus.html`).
+- **Certification** : seules les 18 missions sont certifiées. La Quête IA
+  figure dans une rubrique à part du PDF, explicitement « NON CERTIFIÉE »,
+  et un séparateur indique où elle commence dans l'historique.
+- Une nouvelle quête au plus **une fois par minute** et par étudiant
+  (`quete-ia --nouvelle` pour abandonner la quête en cours).
+- L'IA est appelée via le Cloudflare Worker de Code Coach (dépôt CCJS) :
+  Mammouth AI d'abord, puis Claude. Les clés restent dans Cloudflare,
+  jamais dans ce dépôt public.
+
 ---
 
 ## Points de vigilance en salle

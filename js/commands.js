@@ -132,6 +132,13 @@ const Shell = (() => {
       run(ctx) { ctx.game.requestCertificate(ctx); },
     },
 
+    'quete-ia': {
+      desc: '🤖 bonus après les 18 missions : une IA te génère 4 défis (non certifiés)',
+      usage: 'quete-ia [--nouvelle]',
+      man: 'La Quête IA : une intelligence artificielle génère 4 défis sur les\n    notions des 18 missions. Chaque défi est testé avant de t\'être proposé.\n    Partie bonus NON certifiée : elle figure à part sur le certificat.\n    --nouvelle : abandonne la quête en cours et en génère une autre.',
+      run(ctx, args) { ctx.game.startAIQuest(ctx, args); },
+    },
+
     man: {
       desc: 'affiche le manuel d\'une commande',
       usage: 'man <commande>',

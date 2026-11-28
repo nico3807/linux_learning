@@ -8,7 +8,11 @@ const Game = (() => {
 
   const V = (typeof VFS !== 'undefined' ? VFS : require('./vfs.js'));
   const M = (typeof MISSIONS !== 'undefined' ? MISSIONS : require('./missions.js'));
+  const Q = (typeof QueteIA !== 'undefined' ? QueteIA : require('./quete-ia.js'));
   const { HOME } = V;
+
+  /** Délai minimal entre deux demandes de quête à l'IA (limite les coûts). */
+  const IA_DELAI_MS = 60 * 1000;
 
   /* v3 : sessions nominatives — une sauvegarde par étudiant sur le poste */
   const SAVE_PREFIX = 'mmi-linux-quest-v3';
@@ -112,6 +116,7 @@ const Game = (() => {
         services: {},
         verif: { cat: {}, curl: {}, perms: {} },
         history: [],
+        ia: null, // Quête IA (bonus non certifié), voir startAIQuest
       };
       this.buildWorld();
       this.startMission(0, true);
@@ -167,7 +172,7 @@ Rappels utiles à tout moment :
 
     /** Appelé après chaque commande : vérifie la mission en cours. */
     checkMission() {
-      if (this.finished) return;
+      if (this.finished) { this.checkAIDefi(); return; }
       const m = this.currentMission();
       if (!m) return;
       const ctx = { fs: this.fs, state: this.state, cwd: this.cwd };
@@ -216,6 +221,8 @@ Rappels utiles à tout moment :
 `, 'success');
       this.ui.print('Le jeu est terminé, mais le terminal reste ouvert : entraîne-toi librement !', 'info');
       this.ui.print('📜 Pour télécharger ton certificat officiel en PDF : tape  certificat', 'mission');
+      this.ui.print('🤖 Bonus : la Quête IA t\'attend ! Tape  quete-ia  : une IA te prépare 4 nouveaux défis', 'mission');
+      this.ui.print('   sur les notions des 18 missions (partie bonus, non certifiée).', 'mission');
       this.ui.print('Pour tout recommencer : reset --confirm', 'info');
       this.ui.onStateChange && this.ui.onStateChange();
       this.ui.onGameFinished && this.ui.onGameFinished();
@@ -234,7 +241,169 @@ Rappels utiles à tout moment :
         indices: this.state.hintsUsedTotal,
         date: new Date(this.state.endTime || Date.now())
           .toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+        ia: this.iaStats(),
       };
+    }
+
+    /* ---------------- Quête IA (bonus non certifié) ---------------- */
+
+    /** Résumé de la Quête IA pour le certificat (null si jamais lancée). */
+    iaStats() {
+      const ia = this.state.ia;
+      if (!ia || !ia.defis || !ia.defis.length) return null;
+      return {
+        status: ia.status,
+        total: ia.defis.length,
+        reussis: ia.results.filter(Boolean).length,
+        defis: ia.defis.map((d, i) => ({ titre: d.titre, notions: d.notions, reussi: !!ia.results[i], source: d.source })),
+        indices: ia.hintsUsed,
+        theme: ia.theme,
+        historyStart: ia.historyStart,
+      };
+    }
+
+    /** Défi IA en cours (null si aucune quête active). */
+    iaDefi() {
+      const ia = this.state.ia;
+      return ia && ia.status === 'active' ? ia.defis[ia.index] : null;
+    }
+
+    /**
+     * Commande « quete-ia » : génère une quête de 4 défis par l'IA.
+     * Disponible seulement après les 18 missions. Retourne la promesse
+     * de génération (utile aux tests), ou null.
+     */
+    startAIQuest(ctx, args = []) {
+      const say = (t, c) => (ctx && ctx.sink ? ctx.sink.line(t, c) : this.ui.print(t, c));
+      if (!this.finished) {
+        say('🔒 La Quête IA se débloque après les 18 missions. Courage, continue !', 'info');
+        return null;
+      }
+      if (this.iaLoading) {
+        say('⏳ L\'IA prépare déjà tes défis, patiente encore un peu...', 'info');
+        return this.iaPromise;
+      }
+      const ia = this.state.ia;
+      const nouvelle = args.includes('--nouvelle');
+      if (ia && ia.status === 'active' && !nouvelle) {
+        say(`🤖 Quête IA en cours : défi ${ia.index + 1}/${ia.defis.length} — ${ia.defis[ia.index].titre}`, 'mission');
+        say('   Pour l\'abandonner et en générer une nouvelle : quete-ia --nouvelle', 'info');
+        return null;
+      }
+      const attente = this.state.iaLastGen ? IA_DELAI_MS - (Date.now() - this.state.iaLastGen) : 0;
+      if (attente > 0) {
+        say(`⏳ Attends encore ${Math.ceil(attente / 1000)} s avant de demander une nouvelle quête à l'IA.`, 'info');
+        return null;
+      }
+      this.iaPromise = this.generateAIQuest();
+      return this.iaPromise;
+    }
+
+    async generateAIQuest() {
+      const S = (typeof Shell !== 'undefined' ? Shell : require('./commands.js'));
+      const print = (t, c) => this.ui.print(t, c);
+      const h = this.state.history;
+      const debutHistorique = h.length && /^quete-ia\b/.test(h[h.length - 1]) ? h.length - 1 : h.length;
+      this.iaLoading = true;
+      this.state.iaLastGen = Date.now();
+      this.ui.onStateChange && this.ui.onStateChange();
+      print('', null);
+      print('🤖 L\'IA prépare 4 défis sur mesure à partir des notions des 18 missions...', 'mission');
+      print('   (cela peut prendre jusqu\'à une minute : chaque défi est testé avant de t\'être proposé)', 'info');
+
+      let res = null;
+      try {
+        res = await Q.generer({ appelerIA: this.ui.callAI || null, Shell: S, fs: this.fs, state: this.state });
+      } catch (e) {
+        res = null;
+      }
+      this.iaLoading = false;
+      if (!res || !res.defis.length) {
+        print('❌ Impossible de préparer la Quête IA pour le moment. Réessaie dans une minute : quete-ia', 'error');
+        this.ui.onStateChange && this.ui.onStateChange();
+        return;
+      }
+
+      // Nouvelle quête : on repart d'un dossier ~/quete_ia vide
+      if (this.fs.exists(Q.BASE)) this.fs.remove(Q.BASE, 'root', true);
+      this.fs.mkdir(Q.BASE, 'etudiant', true);
+      for (let i = 1; i <= 9; i++) {
+        const f = `${HOME}/missions/quete_ia_${i}.txt`;
+        if (this.fs.exists(f)) this.fs.remove(f, 'root');
+      }
+      const precedente = this.state.ia;
+      this.state.ia = {
+        status: 'active',
+        defis: res.defis,
+        results: res.defis.map(() => false),
+        index: 0,
+        hintLevel: 0,
+        hintsUsed: 0,
+        theme: res.nbSecours < res.defis.length ? res.theme : null, // pas de thème pour des défis de secours
+        fournisseur: res.fournisseur,
+        nbSecours: res.nbSecours,
+        startTime: Date.now(),
+        endTime: null,
+        quetes: (precedente && precedente.quetes) || 0,
+        historyStart: precedente && precedente.historyStart != null ? precedente.historyStart : debutHistorique,
+      };
+
+      print('', null);
+      if (res.nbSecours === res.defis.length) {
+        print(`⚠️  L'IA n'est pas disponible pour le moment${res.erreurIA ? ` (${res.erreurIA})` : ''}.`, 'hint');
+        print('   Voici 4 défis de secours préparés par l\'équipe pédagogique.', 'hint');
+      } else if (res.nbSecours > 0) {
+        print(`⚠️  L'IA a proposé ${res.defis.length - res.nbSecours} défi(s) valide(s) : ${res.nbSecours} défi(s) de secours complète(nt) la quête.`, 'hint');
+      } else {
+        print(`✨ L'IA a créé ta quête sur le thème : ${res.theme}.`, 'success');
+      }
+      print('⚠️  Rappel : la Quête IA est une partie bonus, NON certifiée.', 'info');
+      this.startIADefi(0);
+      this.save();
+      this.ui.onStateChange && this.ui.onStateChange();
+    }
+
+    /** Prépare le défi IA n° i et écrit ses consignes dans ~/missions. */
+    startIADefi(i) {
+      const ia = this.state.ia;
+      const d = ia.defis[i];
+      ia.index = i;
+      ia.hintLevel = 0;
+      this.state.used = new Set();
+      Q.preparer(this.fs, this.state, d.setup);
+      const fichier = `${HOME}/missions/quete_ia_${i + 1}.txt`;
+      this.fs.writeFile(fichier, Q.texteDefi(d, i, ia.defis.length), 'etudiant');
+      this.ui.print('', null);
+      this.ui.print(`📬 Quête IA — défi ${i + 1}/${ia.defis.length} débloqué : « ${d.titre} »`, 'mission');
+      this.ui.print(`   Lis les consignes dans le fichier ${V.pretty(fichier)}`, 'mission');
+      this.ui.onStateChange && this.ui.onStateChange();
+    }
+
+    /** Après chaque commande (jeu terminé) : vérifie le défi IA en cours. */
+    checkAIDefi() {
+      const d = this.iaDefi();
+      if (!d) return;
+      if (!Q.reussi({ fs: this.fs, state: this.state, cwd: this.cwd }, d)) return;
+      const ia = this.state.ia;
+      ia.results[ia.index] = true;
+      this.ui.print('', null);
+      this.ui.print(`✅ QUÊTE IA — DÉFI ${ia.index + 1} RÉUSSI — ${d.titre}`, 'success');
+      if (d.bravo) this.ui.print(d.bravo, 'success');
+      if (ia.index + 1 < ia.defis.length) {
+        this.startIADefi(ia.index + 1);
+      } else {
+        ia.status = 'done';
+        ia.endTime = Date.now();
+        ia.quetes = (ia.quetes || 0) + 1;
+        this.ui.print('', null);
+        this.ui.print(`🤖 QUÊTE IA TERMINÉE : ${ia.results.filter(Boolean).length}/${ia.defis.length} défis réussis. Bravo !`, 'success');
+        this.ui.print('   Cette partie bonus n\'est pas certifiée, mais elle figure sur ton certificat PDF', 'info');
+        this.ui.print('   dans une rubrique à part « Quête IA ». Tape  certificat  pour le télécharger.', 'mission');
+        this.ui.print('   Envie de nouveaux défis ? Tape  quete-ia  pour une nouvelle quête.', 'mission');
+        this.ui.onStateChange && this.ui.onStateChange();
+        this.ui.onGameFinished && this.ui.onGameFinished();
+      }
+      this.save();
     }
 
     /**
@@ -260,10 +429,26 @@ Rappels utiles à tout moment :
 
     giveHint(ctx) {
       const m = this.currentMission();
-      if (!m || this.finished) {
-        ctx.sink.line('Le jeu est terminé, plus besoin d\'indices ! 🎉');
+      if (this.finished) {
+        const d = this.iaDefi();
+        if (!d) {
+          ctx.sink.line(this.iaLoading
+            ? '⏳ L\'IA prépare encore tes défis, patiente un peu...'
+            : 'Le jeu est terminé, plus besoin d\'indices ! 🎉 (Envie de nouveaux défis ? Tape « quete-ia ».)');
+          return;
+        }
+        const ia = this.state.ia;
+        const lvl = Math.min(ia.hintLevel, d.indices.length - 1);
+        ctx.sink.line(`💡 Indice ${lvl + 1}/${d.indices.length} — Quête IA, défi ${ia.index + 1} :`, 'hint');
+        ctx.sink.line('   ' + d.indices[lvl], 'hint');
+        ctx.sink.line(ia.hintLevel < d.indices.length - 1
+          ? '   (retape « indice » pour un indice plus précis)'
+          : '   (c\'était l\'indice le plus précis — relis aussi le défi avec « mission »)', 'info');
+        if (ia.hintLevel < d.indices.length) { ia.hintLevel++; ia.hintsUsed++; }
+        this.save();
         return;
       }
+      if (!m) return;
       const level = Math.min(this.state.hintLevel, m.indices.length - 1);
       ctx.sink.line(`💡 Indice ${level + 1}/${m.indices.length} — Mission ${m.id} :`, 'hint');
       ctx.sink.line('   ' + m.indices[level], 'hint');
@@ -281,7 +466,19 @@ Rappels utiles à tout moment :
 
     remindMission(ctx) {
       const m = this.currentMission();
-      if (!m || this.finished) { ctx.sink.line('🎉 Toutes les missions sont terminées !', 'success'); return; }
+      if (this.finished) {
+        const d = this.iaDefi();
+        if (d) {
+          const ia = this.state.ia;
+          ctx.sink.line(`Quête IA — défi en cours : n°${ia.index + 1}/${ia.defis.length} — ${d.titre}`, 'mission');
+          ctx.sink.line(`Consignes complètes dans le fichier ~/missions/quete_ia_${ia.index + 1}.txt`, 'mission');
+        } else {
+          ctx.sink.line('🎉 Toutes les missions sont terminées !', 'success');
+          ctx.sink.line(this.iaLoading ? '⏳ L\'IA prépare ta Quête IA...' : '🤖 Envie de nouveaux défis ? Tape « quete-ia ».', 'info');
+        }
+        return;
+      }
+      if (!m) return;
       ctx.sink.line(`Mission en cours : n°${m.id} — ${m.titre}`, 'mission');
       ctx.sink.line(`Consignes complètes dans le fichier ${V.pretty(m.fichier)}`, 'mission');
     }
@@ -298,6 +495,18 @@ Rappels utiles à tout moment :
       });
       const mins = Math.round(((this.state.endTime || Date.now()) - this.state.startTime) / 60000);
       ctx.sink.line(`Temps de jeu : ${mins} min — Indices utilisés : ${this.state.hintsUsedTotal}`, 'info');
+      const ia = this.state.ia;
+      if (this.finished && ia && ia.defis && ia.defis.length) {
+        ctx.sink.line(`🤖 Quête IA (bonus non certifié) : ${ia.results.filter(Boolean).length}/${ia.defis.length} défis réussis`, 'info');
+        ia.defis.forEach((d, i) => {
+          const done = !!ia.results[i];
+          const current = ia.status === 'active' && i === ia.index;
+          ctx.sink.line(` ${done ? '✅' : current ? '👉' : '🔒'} Défi IA ${i + 1} : ${done || current ? d.titre : '???'}`,
+            done ? 'success' : current ? 'mission' : null);
+        });
+      } else if (this.finished) {
+        ctx.sink.line('🤖 Quête IA : pas encore lancée — tape « quete-ia » pour 4 défis bonus.', 'info');
+      }
     }
 
     /* ---------------- Callbacks appelés par le shell ---------------- */
@@ -402,6 +611,7 @@ Rappels utiles à tout moment :
           used: new Set(data.state.used),
           catted: new Set(data.state.catted),
         };
+        if (this.state.ia === undefined) this.state.ia = null; // sauvegardes antérieures à la Quête IA
         return true;
       } catch { return false; }
     }

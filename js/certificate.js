@@ -162,6 +162,51 @@ const Certificate = (() => {
       y += 6.5;
     }
 
+    /* ---------- Quête IA : rubrique à part, NON certifiée ---------- */
+    const ia = opts.stats.ia;
+    if (ia) {
+      y += 4;
+      doc.setDrawColor(200, 180, 255);
+      doc.setLineDashPattern([1.5, 1.2], 0);
+      const boxTop = y;
+      y += 7;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11.5);
+      doc.setTextColor(123, 92, 255);
+      doc.text('Quête IA — partie bonus NON CERTIFIÉE', W / 2, y, { align: 'center' });
+      y += 5.5;
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8.5);
+      doc.setTextColor(110, 110, 130);
+      const avert = doc.splitTextToSize(
+        'Défis générés par une intelligence artificielle après les 18 missions. Cette partie n\'est pas '
+        + 'certifiée par le département MMI : elle figure ici à titre indicatif uniquement et n\'entre '
+        + 'pas dans la certification ci-dessus.', W - 2 * MARGIN - 24);
+      doc.text(avert, W / 2, y, { align: 'center' });
+      y += avert.length * 3.8 + 2;
+      doc.setFontSize(9.5);
+      ia.defis.forEach((d, i) => {
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(40, 40, 60);
+        const libelle = doc.splitTextToSize(
+          `Défi ${i + 1} : ${sanitize(d.titre)}${d.source === 'secours' ? ' (défi de secours)' : ''}`, W - 2 * MARGIN - 60);
+        doc.text(libelle, MARGIN + 12, y);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(d.reussi ? 30 : 170, d.reussi ? 140 : 110, d.reussi ? 60 : 40);
+        doc.text(d.reussi ? 'réussi' : 'non terminé', W - MARGIN - 12, y, { align: 'right' });
+        y += libelle.length * 4.6;
+      });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(80, 80, 110);
+      doc.text(sanitize(`Défis réussis : ${ia.reussis} / ${ia.total} — indices utilisés : ${ia.indices}`
+        + (ia.theme ? ` — thème : ${ia.theme}` : '')), W / 2, y + 1, { align: 'center', maxWidth: W - 2 * MARGIN - 24 });
+      y += 5;
+      doc.roundedRect(MARGIN + 6, boxTop, W - 2 * MARGIN - 12, y - boxTop, 2, 2);
+      doc.setLineDashPattern([], 0);
+      y += 2;
+    }
+
     /* ---------- Historique des commandes ---------- */
     y += 6;
     doc.setDrawColor(180, 180, 200);
@@ -180,6 +225,17 @@ const Certificate = (() => {
     const numW = 11;
 
     opts.history.forEach((cmd, i) => {
+      if (ia && i === ia.historyStart) {
+        // Séparateur : la suite de l'historique relève de la Quête IA (non certifiée)
+        if (y + 2 * lineH > bottom) { doc.addPage(); y = 18; }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(123, 92, 255);
+        doc.text('— Début de la Quête IA (partie bonus non certifiée) —', W / 2, y + 1, { align: 'center' });
+        y += lineH + 2;
+        doc.setFont('courier', 'normal');
+        doc.setFontSize(8);
+      }
       const wrapped = doc.splitTextToSize('$ ' + sanitize(cmd), W - 2 * MARGIN - numW);
       if (y + wrapped.length * lineH > bottom) {
         doc.addPage();

@@ -81,6 +81,8 @@ Le jeu est 100 % statique (HTML/CSS/JavaScript, sans framework ni build) :
 | `indice` | un coup de pouce (progressif, jamais la réponse) |
 | `progression` | avancement, temps de jeu, indices utilisés |
 | `certificat` | télécharge le certificat PDF (mention « Non terminé » avant la fin) |
+| `quete-ia` | après les 18 missions : lance la Quête IA (4 défis générés par une IA) |
+| `quete-ia --nouvelle` | abandonne la quête IA en cours et en génère une autre |
 | `exit` / `logout` / `deconnexion` | sauvegarde la session et change d'étudiant |
 | `reset --confirm` | recommence la partie de l'étudiant connecté |
 
@@ -92,6 +94,38 @@ et les **redirections** (`>`, `>>`).
 est refusé dans la ligne de commande et dans l'éditeur, et le texte du
 terminal n'est pas sélectionnable. Les étudiants tapent eux-mêmes chaque
 commande (les champs prénom / nom de l'accueil restent libres).
+
+## 🤖 La Quête IA (bonus non certifié)
+
+Une fois les 18 missions terminées, la commande `quete-ia` demande à une
+IA de générer **4 défis** sur les notions vues, dans la même interface :
+consignes à lire dans `~/missions/quete_ia_N.txt`, `indice`, `mission`,
+`progression`, validation automatique après chaque commande.
+
+- **Défis contrôlés avant d'être proposés** : l'IA renvoie des défis
+  structurés (fichiers à préparer, conditions de réussite, solution). Le
+  jeu vérifie leur format et les chemins utilisés (`~/quete_ia` et des
+  pages `defi_N.html` dans `/var/www/html`, jamais les pages de
+  l'étudiant). Il refuse toute consigne qui nomme une commande et remplace
+  un indice fautif par un indice générique. Surtout, il **rejoue la
+  solution** dans une copie invisible du terminal : il ne garde que les
+  défis faisables avec les commandes simulées et pas déjà réussis
+  d'avance. La solution n'est ensuite ni affichée ni sauvegardée.
+- **Défis de secours** : si l'IA est injoignable ou propose trop peu de
+  défis valides, des défis préparés à l'avance complètent la quête.
+- **Certificat** : le certificat des 18 missions reste inchangé. La Quête
+  IA y apparaît dans une rubrique à part, **« Quête IA — partie bonus NON
+  CERTIFIÉE »**, et un séparateur marque son début dans l'historique des
+  commandes.
+- **Appel à l'IA, sans clé dans le dépôt** : comme Code Coach (dépôt
+  CCJS), la page appelle le Cloudflare Worker
+  `round-lake-72da.nicolas-maurin1.workers.dev`. C'est lui qui détient les
+  clés en secret et essaie **Mammouth AI d'abord, puis Claude** si
+  Mammouth refuse. Le worker n'accepte que les pages servies depuis
+  `https://nico3807.github.io` : en local (fichier ou localhost), la quête
+  bascule donc sur les défis de secours.
+- Une nouvelle quête ne peut être demandée qu'**une fois par minute** et
+  par étudiant, pour limiter les coûts.
 
 ## 🚀 Mise en production sur GitHub Pages
 
@@ -123,10 +157,12 @@ js/vfs.js           système de fichiers virtuel (arborescence, droits, proprié
 js/commands.js      interpréteur : parsing, pipes, redirections, sudo + toutes les commandes
 js/missions.js      ⭐ les 18 missions : consignes, indices, validation
 js/game.js          moteur : cycle des missions, sauvegarde, certificat
-js/terminal.js      interface navigateur : saisie, historique, Tab, éditeur nano
+js/quete-ia.js      Quête IA : demande à l'IA, contrôle et rejeu des défis, défis de secours
+js/terminal.js      interface navigateur : saisie, historique, Tab, éditeur nano, appel à l'IA
 js/certificate.js   génération du certificat PDF (logos + historique des commandes)
 js/vendor/          jsPDF (bibliothèque embarquée, licence MIT)
-tests/playthrough.js  partie complète automatisée (Node.js)
+tests/playthrough.js  partie complète automatisée (Node.js), Quête IA comprise (IA simulée)
+tests/fixtures/     exemple de réponse réelle de l'IA, rejoué par les tests
 docs/GUIDE_ENSEIGNANT.md  déroulé conseillé + solutions (à ne pas diffuser !)
 ```
 
