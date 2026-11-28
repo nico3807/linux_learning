@@ -108,12 +108,12 @@
     } else if (game.iaLoading) {
       missionLabel.textContent = '🤖 Quête IA — l\'IA prépare tes défis…';
     } else if (defi) {
-      missionLabel.textContent = `🤖 Quête IA (non certifiée) — Défi ${ia.index + 1}/${ia.defis.length} — ${defi.titre}`;
+      missionLabel.textContent = `🤖 Quête IA — Défi ${ia.index + 1}/${ia.defis.length} — ${defi.titre}`;
       progressBar.style.width = Math.round((ia.index / ia.defis.length) * 100) + '%';
     } else {
-      missionLabel.textContent = ia && ia.status === 'done'
-        ? '🏆 Jeu terminé — 🤖 Quête IA terminée'
-        : '🏆 Jeu terminé — félicitations ! (bonus : tape « quete-ia »)';
+      missionLabel.textContent = game.state.iaCertifiee
+        ? '🏆 Jeu terminé — 🎓 18 missions et Quête IA certifiées'
+        : '🏆 18 missions terminées — dernière étape : tape « quete-ia »';
       progressBar.style.width = '100%';
     }
     promptEl.textContent = promptText();
@@ -328,10 +328,13 @@
     if (game.finished) {
       const ia = game.iaStats();
       certTitle.textContent = '🏆 Certificat de réussite';
-      certDesc.innerHTML = 'Félicitations, tu as terminé MMI Linux Quest !<br>'
+      certDesc.innerHTML = 'Félicitations, tu as terminé les 18 missions de MMI Linux Quest !<br>'
         + 'Ton certificat officiel en PDF (avec l\'historique de toutes tes commandes) '
-        + (ia ? `certifie les 18 missions. Ta Quête IA (${ia.reussis}/${ia.total} défis) y figure `
-          + 'dans une rubrique à part, <b>non certifiée</b>. ' : '')
+        + (ia.certifiee
+          ? 'certifie les <b>18 missions et la Quête IA</b>. '
+          : 'certifie les 18 missions. La Quête IA y figure comme <b>non certifiée</b> '
+            + (ia.commencee ? `(${ia.reussis}/${ia.total} défis réussis)` : '(pas encore commencée)')
+            + ' : réussis ses 4 défis pour qu\'elle soit certifiée. ')
         + 'Il sera établi au nom de :';
     } else {
       const s = game.getStats();

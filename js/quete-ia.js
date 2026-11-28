@@ -1,5 +1,5 @@
 /* ============================================================
- * MMI Linux Quest — La Quête IA (partie bonus, NON certifiée)
+ * MMI Linux Quest — La Quête IA (certifiée une fois les 4 défis réussis)
  *
  * Après les 18 missions, une IA génère 4 défis sur les notions vues.
  * L'IA ne renvoie pas du texte libre mais des défis STRUCTURÉS que le
@@ -445,8 +445,8 @@ RÈGLES IMPÉRATIVES :
   function texteDefi(defi, i, total) {
     const ligne = '═'.repeat(58);
     const origine = defi.source === 'secours'
-      ? '🛟 Défi de secours (l\'IA était indisponible) — partie bonus NON certifiée.'
-      : '🤖 Défi généré par une IA — partie bonus NON certifiée.';
+      ? '🛟 Défi de secours (l\'IA était indisponible).'
+      : '🤖 Défi généré par une IA.';
     return `╔${ligne}╗
   QUÊTE IA — DÉFI ${i + 1}/${total} — ${defi.titre.toUpperCase()}
 ╚${ligne}╝
@@ -455,6 +455,7 @@ ${defi.consigne}
 
   💡 Bloqué(e) ? Tape : indice
   ${origine}
+  🎓 La Quête IA est certifiée une fois ses ${total} défis réussis.
 `;
   }
 

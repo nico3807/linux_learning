@@ -95,7 +95,7 @@ est refusé dans la ligne de commande et dans l'éditeur, et le texte du
 terminal n'est pas sélectionnable. Les étudiants tapent eux-mêmes chaque
 commande (les champs prénom / nom de l'accueil restent libres).
 
-## 🤖 La Quête IA (bonus non certifié)
+## 🤖 La Quête IA (certifiée une fois ses 4 défis réussis)
 
 Une fois les 18 missions terminées, la commande `quete-ia` demande à une
 IA de générer **4 défis** sur les notions vues, dans la même interface :
@@ -113,9 +113,17 @@ consignes à lire dans `~/missions/quete_ia_N.txt`, `indice`, `mission`,
   d'avance. La solution n'est ensuite ni affichée ni sauvegardée.
 - **Défis de secours** : si l'IA est injoignable ou propose trop peu de
   défis valides, des défis préparés à l'avance complètent la quête.
-- **Certificat** : le certificat des 18 missions reste inchangé. La Quête
-  IA y apparaît dans une rubrique à part, **« Quête IA — partie bonus NON
-  CERTIFIÉE »**, et un séparateur marque son début dans l'historique des
+- **Certificat** : après les 18 missions, le certificat est délivré. La
+  Quête IA y figure dans un encadré et une ligne « Quête IA » :
+  - tant que ses 4 défis ne sont pas tous réussis (quête non commencée ou
+    en cours), elle est indiquée **NON CERTIFIÉE** : seules les 18
+    missions sont certifiées ;
+  - quand les 4 défis sont réussis, **tout est certifié** : la phrase de
+    certification mentionne la Quête IA et l'encadré passe à
+    « Quête IA — CERTIFIÉE ». Une quête réussie reste certifiée même si
+    l'étudiant en relance une autre ensuite (`quete-ia --nouvelle`).
+
+  Un séparateur marque le début de la Quête IA dans l'historique des
   commandes.
 - **Appel à l'IA, sans clé dans le dépôt** : comme Code Coach (dépôt
   CCJS), la page appelle le Cloudflare Worker

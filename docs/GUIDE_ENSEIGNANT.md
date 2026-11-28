@@ -218,7 +218,7 @@ sudo ./scripts/validation_finale.sh
 ```
 → certificat dans le terminal + pop-up du certificat PDF.
 
-### Après la mission 18 — La Quête IA (bonus, non certifié)
+### Après la mission 18 — La Quête IA (certifiée si les 4 défis sont réussis)
 Commande `quete-ia` : une IA génère 4 défis sur les notions des 18
 missions (thème tiré au hasard). Les défis changent d'un étudiant à
 l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
@@ -232,9 +232,14 @@ l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
   tri des médias (`mkdir`, `mv`, `rm -r`), la panne de la page actualités
   (`sudo systemctl start apache2`, `sudo nano /var/www/html/actus.html`,
   `curl localhost/actus.html`).
-- **Certification** : seules les 18 missions sont certifiées. La Quête IA
-  figure dans une rubrique à part du PDF, explicitement « NON CERTIFIÉE »,
-  et un séparateur indique où elle commence dans l'historique.
+- **Certification** :
+  - 18 missions terminées, Quête IA non commencée ou incomplète : le
+    certificat est délivré pour les 18 missions, la Quête IA y figure
+    comme **NON CERTIFIÉE** (avec le nombre de défis réussis) ;
+  - 18 missions + 4 défis réussis : **tout est certifié** (phrase de
+    certification, ligne « Quête IA : Certifiée », encadré vert). Les
+    défis de secours comptent comme les défis générés par l'IA.
+  - Un séparateur indique où la Quête IA commence dans l'historique.
 - Une nouvelle quête au plus **une fois par minute** et par étudiant
   (`quete-ia --nouvelle` pour abandonner la quête en cours).
 - L'IA est appelée via le Cloudflare Worker de Code Coach (dépôt CCJS) :

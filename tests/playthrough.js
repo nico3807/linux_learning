@@ -54,6 +54,7 @@ assert(out.includes('NON TERMINÉ'), 'certificat avant la fin : mention « Non t
 assert(certModalOpened === 1, 'certificat avant la fin : la pop-up s\'ouvre quand même');
 let s0 = game.getStats();
 assert(s0.finished === false && s0.missionsDone === 0, 'getStats avant la fin : statut non terminé, 0 mission');
+assert(s0.ia === null, 'Avant la fin des 18 missions : pas de rubrique Quête IA sur l\'attestation');
 out = run('quete-ia');
 assert(out.includes('après les 18 missions') && !game.state.ia, 'quete-ia avant la fin : verrouillée');
 out = run('cat README.txt');
@@ -289,6 +290,8 @@ const stats = game.getStats();
 assert(stats.missionsTotal === 18 && typeof stats.duree === 'string' && stats.date.length > 5,
   'getStats fournit durée, date et total de missions');
 assert(stats.finished === true && stats.missionsDone === 18, 'getStats après la fin : terminé, 18/18');
+assert(stats.ia && stats.ia.certifiee === false && stats.ia.commencee === false,
+  '18 missions finies, Quête IA non commencée : figure comme NON certifiée');
 assert(game.state.history.includes('sudo apt update'), 'L\'historique complet est disponible pour le PDF');
 
 console.log('\n— Commandes transverses —');
@@ -312,7 +315,7 @@ assert(out.includes('sudo apt update'), 'history retrace les commandes');
 (async () => {
 
 /* ============================================================
- * Quête IA (bonus non certifié) — IA simulée, aucun appel réseau
+ * Quête IA (certifiée une fois ses 4 défis réussis) — IA simulée, aucun appel réseau
  * ============================================================ */
 console.log('\n— Quête IA : génération contrôlée —');
 const Q = require('../js/quete-ia.js');
@@ -409,7 +412,8 @@ const surDefi = (n, label) => assert(game.state.ia.status === 'active' && game.s
 
 console.log('\n— Quête IA : on joue les 4 défis —');
 out = run('cat missions/quete_ia_1.txt');
-assert(out.includes('QUÊTE IA — DÉFI 1/4') && out.includes('NON certifiée'), 'Le défi 1 se lit avec cat, mention « non certifiée »');
+assert(out.includes('QUÊTE IA — DÉFI 1/4') && out.includes('certifiée une fois ses 4 défis réussis'),
+  'Le défi 1 se lit avec cat, avec la règle de certification');
 jouer(DEFIS_IA[0].solution[0]); jouer(DEFIS_IA[0].solution[1]);
 surDefi(1, 'Fichier écrit mais pas encore affiché : pas validé');
 jouer(DEFIS_IA[0].solution[2]);
@@ -427,7 +431,10 @@ surDefi(3, 'Page créée mais pas testée : pas validé');
 jouer(DEFIS_IA[5].solution[1]);
 surDefi(4, 'Page testée : défi IA 3 validé');
 out = run('progression');
-assert(out.includes('18/18') && out.includes('Quête IA (bonus non certifié) : 3/4'), 'progression : missions + Quête IA');
+assert(out.includes('18/18') && out.includes('Quête IA : 3/4 défis réussis'), 'progression : missions + Quête IA');
+const stEnCours = game.getStats().ia;
+assert(stEnCours.certifiee === false && stEnCours.commencee === true && stEnCours.reussis === 3,
+  'Quête IA en cours (3/4) : figure comme NON certifiée');
 const avantFin = certModalOpened;
 jouer(DEFIS_IA[6].solution[0]);
 assert(game.state.ia.status === 'active', 'chmod seul : pas encore validé');
@@ -435,8 +442,8 @@ jouer(DEFIS_IA[6].solution[1]);
 assert(game.state.ia.status === 'done', 'Droits affichés : Quête IA terminée');
 assert(certModalOpened === avantFin + 1, 'Fin de la Quête IA : la pop-up du certificat s\'ouvre');
 const st = game.getStats();
-assert(st.finished && st.missionsDone === 18 && st.ia && st.ia.reussis === 4 && st.ia.total === 4,
-  'getStats : 18/18 missions certifiées + Quête IA 4/4 à part');
+assert(st.finished && st.missionsDone === 18 && st.ia && st.ia.reussis === 4 && st.ia.total === 4 && st.ia.certifiee === true,
+  'Tout est fait (18 missions + 4 défis) : la Quête IA est certifiée');
 assert(game.state.history[st.ia.historyStart] === 'quete-ia'
   && game.state.history[st.ia.historyStart - 1] === 'history',
   'Le début de la Quête IA est repéré dans l\'historique (séparateur dans le PDF)');
@@ -473,6 +480,8 @@ Q.SECOURS.forEach((defi, i) => {
   if (i < 3) surDefi(i + 2, `Défi de secours ${i + 1} réussi`);
 });
 assert(game.state.ia.status === 'done' && game.state.ia.results.every(Boolean), 'Les 4 défis de secours sont faisables');
+assert(game.getStats().ia.certifiee === true && game.getStats().ia.defis.every(d => d.source === 'secours'),
+  'Quête de secours réussie : certifiée elle aussi');
 assert(game.state.services.apache2 === 'running', 'Après le défi « panne », Apache tourne de nouveau');
 out = run('curl localhost');
 assert(out.includes('Portfolio MMI'), 'La page d\'accueil de l\'étudiant n\'a pas été touchée par la quête');
@@ -487,6 +496,7 @@ game.state.iaLastGen = 0;
 const p3 = game.startAIQuest(null, ['--nouvelle']);
 await p3;
 assert(game.state.ia.status === 'active' && game.state.ia.index === 0, 'quete-ia --nouvelle : nouvelle quête générée');
+assert(game.getStats().ia.certifiee === true, 'Une nouvelle quête en cours ne retire pas la certification déjà obtenue');
 game.save();
 
 /* Sessions multi-étudiants sur le même poste */
@@ -509,6 +519,16 @@ assert(resumed3 === true && game3.finished === true, 'Le 1er étudiant retrouve 
 assert(game3.fs.isFile('/var/www/html/index.html'), 'La sauvegarde restaure le système de fichiers');
 assert(game3.player.prenom === 'Nicolas' && game3.player.nom === 'Maurin', 'L\'identité est restaurée avec la partie');
 assert(game3.iaDefi() && game3.iaDefi().titre === 'La playlist de la webradio', 'La Quête IA en cours est restaurée avec la partie');
+assert(game3.iaStats().certifiee === true, 'La certification de la Quête IA est restaurée avec la partie');
+
+/* Sauvegarde d'avant la Quête IA certifiante : une quête terminée devient certifiée */
+const ancienne = JSON.parse(game.storage.get(game3.saveKey()));
+ancienne.state.ia.status = 'done';
+delete ancienne.state.iaCertifiee;
+game.storage.set(game3.saveKey(), JSON.stringify(ancienne));
+const game5 = new Game.GameEngine(stubs);
+game5.startForPlayer('Nicolas', 'Maurin');
+assert(game5.iaStats().certifiee === true, 'Ancienne sauvegarde avec une quête terminée : Quête IA certifiée');
 
 const game4 = new Game.GameEngine(stubs);
 const resumed4 = game4.startForPlayer('  camille ', 'DUPONT');

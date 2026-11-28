@@ -128,12 +128,17 @@ const Certificate = (() => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
     doc.setTextColor(60, 60, 80);
+    const ia = opts.stats.ia;
+    const iaCertifiee = !!(ia && ia.certifiee);
     const intro = doc.splitTextToSize(
       finished
         ? `a terminé avec succès les ${opts.stats.missionsTotal} missions du jeu sérieux « MMI Linux Quest » : `
           + 'navigation dans l\'arborescence, gestion de fichiers et de répertoires, droits et permissions, '
           + 'administration (sudo, apt), installation et démarrage du serveur web Apache, '
-          + 'et publication d\'une page web.'
+          + 'et publication d\'une page web'
+          + (iaCertifiee
+            ? `, ainsi que les ${ia.total} défis de la Quête IA, générés par une intelligence artificielle sur ces mêmes notions.`
+            : '.')
         : `a suivi le jeu sérieux « MMI Linux Quest » (apprentissage du terminal Linux) et a réussi `
           + `${opts.stats.missionsDone} mission${opts.stats.missionsDone > 1 ? 's' : ''} sur ${opts.stats.missionsTotal} `
           + `à la date d'édition de ce document. Le parcours pourra être repris et complété lors d'une prochaine séance.`,
@@ -147,6 +152,9 @@ const Certificate = (() => {
       ['Date d\'édition', opts.stats.date],
       ['Durée du parcours', opts.stats.duree],
       ['Missions réussies', `${opts.stats.missionsDone} / ${opts.stats.missionsTotal}`],
+      ...(ia ? [['Quête IA', iaCertifiee
+        ? `Certifiée (${ia.reussis} / ${ia.total} défis)`
+        : `Non certifiée (${ia.commencee ? `${ia.reussis} / ${ia.total} défis` : 'non commencée'})`]] : []),
       ['Indices utilisés', String(opts.stats.indices)],
       ['Commandes saisies', String(opts.history.length)],
     ];
@@ -155,33 +163,42 @@ const Certificate = (() => {
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(80, 80, 110);
       doc.text(label + ' :', W / 2 - 4, y, { align: 'right' });
-      doc.setFont('helvetica', label === 'Statut' ? 'bold' : 'normal');
+      doc.setFont('helvetica', label === 'Statut' || label === 'Quête IA' ? 'bold' : 'normal');
       if (label === 'Statut') doc.setTextColor(finished ? 30 : 200, finished ? 140 : 40, finished ? 60 : 40);
+      else if (label === 'Quête IA') doc.setTextColor(iaCertifiee ? 30 : 200, iaCertifiee ? 140 : 110, iaCertifiee ? 60 : 30);
       else doc.setTextColor(40, 40, 60);
       doc.text(sanitize(value), W / 2 + 2, y);
       y += 6.5;
     }
 
-    /* ---------- Quête IA : rubrique à part, NON certifiée ---------- */
-    const ia = opts.stats.ia;
+    /* ---------- Quête IA : certifiée si ses 4 défis sont réussis ---------- */
     if (ia) {
       y += 4;
-      doc.setDrawColor(200, 180, 255);
+      if (iaCertifiee) doc.setDrawColor(87, 211, 100);
+      else doc.setDrawColor(255, 170, 90);
       doc.setLineDashPattern([1.5, 1.2], 0);
       const boxTop = y;
       y += 7;
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11.5);
-      doc.setTextColor(123, 92, 255);
-      doc.text('Quête IA — partie bonus NON CERTIFIÉE', W / 2, y, { align: 'center' });
+      doc.setTextColor(iaCertifiee ? 30 : 200, iaCertifiee ? 140 : 110, iaCertifiee ? 60 : 30);
+      doc.text(iaCertifiee ? 'Quête IA — CERTIFIÉE' : 'Quête IA — NON CERTIFIÉE', W / 2, y, { align: 'center' });
       y += 5.5;
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(8.5);
       doc.setTextColor(110, 110, 130);
       const avert = doc.splitTextToSize(
-        'Défis générés par une intelligence artificielle après les 18 missions. Cette partie n\'est pas '
-        + 'certifiée par le département MMI : elle figure ici à titre indicatif uniquement et n\'entre '
-        + 'pas dans la certification ci-dessus.', W - 2 * MARGIN - 24);
+        iaCertifiee
+          ? `Les ${ia.total} défis de la Quête IA, générés par une intelligence artificielle sur les notions `
+            + `des 18 missions, ont tous été réussis${ia.date ? ` (le ${ia.date})` : ''} : la Quête IA est certifiée.`
+          : (ia.commencee
+            ? `La Quête IA (${ia.total} défis générés par une intelligence artificielle après les 18 missions) `
+              + `n'est pas terminée : ${ia.reussis} défi${ia.reussis > 1 ? 's' : ''} réussi${ia.reussis > 1 ? 's' : ''} sur ${ia.total}. `
+            : `La Quête IA (${ia.total} défis générés par une intelligence artificielle après les 18 missions) `
+              + 'n\'a pas encore été commencée. ')
+            + 'Elle n\'est donc pas certifiée : seules les 18 missions ci-dessus le sont. '
+            + 'Elle le sera une fois ses défis tous réussis.',
+        W - 2 * MARGIN - 24);
       doc.text(avert, W / 2, y, { align: 'center' });
       y += avert.length * 3.8 + 2;
       doc.setFontSize(9.5);
@@ -196,12 +213,14 @@ const Certificate = (() => {
         doc.text(d.reussi ? 'réussi' : 'non terminé', W - MARGIN - 12, y, { align: 'right' });
         y += libelle.length * 4.6;
       });
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(80, 80, 110);
-      doc.text(sanitize(`Défis réussis : ${ia.reussis} / ${ia.total} — indices utilisés : ${ia.indices}`
-        + (ia.theme ? ` — thème : ${ia.theme}` : '')), W / 2, y + 1, { align: 'center', maxWidth: W - 2 * MARGIN - 24 });
-      y += 5;
+      if (ia.commencee) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(80, 80, 110);
+        doc.text(sanitize(`Défis réussis : ${ia.reussis} / ${ia.total} — indices utilisés : ${ia.indices}`
+          + (ia.theme ? ` — thème : ${ia.theme}` : '')), W / 2, y + 1, { align: 'center', maxWidth: W - 2 * MARGIN - 24 });
+        y += 5;
+      }
       doc.roundedRect(MARGIN + 6, boxTop, W - 2 * MARGIN - 12, y - boxTop, 2, 2);
       doc.setLineDashPattern([], 0);
       y += 2;
@@ -226,12 +245,12 @@ const Certificate = (() => {
 
     opts.history.forEach((cmd, i) => {
       if (ia && i === ia.historyStart) {
-        // Séparateur : la suite de l'historique relève de la Quête IA (non certifiée)
+        // Séparateur : la suite de l'historique relève de la Quête IA
         if (y + 2 * lineH > bottom) { doc.addPage(); y = 18; }
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8.5);
         doc.setTextColor(123, 92, 255);
-        doc.text('— Début de la Quête IA (partie bonus non certifiée) —', W / 2, y + 1, { align: 'center' });
+        doc.text('— Début de la Quête IA —', W / 2, y + 1, { align: 'center' });
         y += lineH + 2;
         doc.setFont('courier', 'normal');
         doc.setFontSize(8);

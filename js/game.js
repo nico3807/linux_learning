@@ -116,7 +116,8 @@ const Game = (() => {
         services: {},
         verif: { cat: {}, curl: {}, perms: {} },
         history: [],
-        ia: null, // Quête IA (bonus non certifié), voir startAIQuest
+        ia: null, // Quête IA en cours ou dernière quête, voir startAIQuest
+        iaCertifiee: null, // trace de la quête complète réussie (certifiée)
       };
       this.buildWorld();
       this.startMission(0, true);
@@ -221,8 +222,8 @@ Rappels utiles à tout moment :
 `, 'success');
       this.ui.print('Le jeu est terminé, mais le terminal reste ouvert : entraîne-toi librement !', 'info');
       this.ui.print('📜 Pour télécharger ton certificat officiel en PDF : tape  certificat', 'mission');
-      this.ui.print('🤖 Bonus : la Quête IA t\'attend ! Tape  quete-ia  : une IA te prépare 4 nouveaux défis', 'mission');
-      this.ui.print('   sur les notions des 18 missions (partie bonus, non certifiée).', 'mission');
+      this.ui.print('🤖 Dernière étape : la Quête IA ! Tape  quete-ia  : une IA te prépare 4 nouveaux défis', 'mission');
+      this.ui.print('   sur les notions des 18 missions. Réussis-les tous : ils seront certifiés avec tes missions.', 'mission');
       this.ui.print('Pour tout recommencer : reset --confirm', 'info');
       this.ui.onStateChange && this.ui.onStateChange();
       this.ui.onGameFinished && this.ui.onGameFinished();
@@ -245,20 +246,57 @@ Rappels utiles à tout moment :
       };
     }
 
-    /* ---------------- Quête IA (bonus non certifié) ---------------- */
+    /* ---------------- Quête IA (certifiée une fois les 4 défis réussis) ---------------- */
 
-    /** Résumé de la Quête IA pour le certificat (null si jamais lancée). */
+    /**
+     * Résumé de la Quête IA pour le certificat (null tant que les 18
+     * missions ne sont pas terminées : la quête n'est pas encore accessible).
+     *  - certifiee : une quête complète (4/4 défis) a été réussie. Elle reste
+     *    certifiée même si l'étudiant relance ensuite une nouvelle quête ;
+     *  - sinon : quête non commencée (commencee = false) ou en cours, NON certifiée.
+     */
     iaStats() {
+      if (!this.finished) return null;
       const ia = this.state.ia;
-      if (!ia || !ia.defis || !ia.defis.length) return null;
+      const historyStart = ia ? ia.historyStart : undefined;
+      // Sauvegardes antérieures : une quête terminée vaut certification
+      const cert = this.state.iaCertifiee || (ia && ia.status === 'done' ? this.iaCertification(ia) : null);
+      if (cert) {
+        return {
+          certifiee: true,
+          commencee: true,
+          total: cert.defis.length,
+          reussis: cert.defis.length,
+          defis: cert.defis.map(d => ({ ...d, reussi: true })),
+          indices: cert.indices,
+          theme: cert.theme,
+          date: cert.date,
+          historyStart,
+        };
+      }
+      if (!ia || !ia.defis || !ia.defis.length) {
+        return { certifiee: false, commencee: false, total: Q.NB_DEFIS, reussis: 0, defis: [], indices: 0, theme: null, historyStart };
+      }
       return {
-        status: ia.status,
+        certifiee: false,
+        commencee: true,
         total: ia.defis.length,
         reussis: ia.results.filter(Boolean).length,
         defis: ia.defis.map((d, i) => ({ titre: d.titre, notions: d.notions, reussi: !!ia.results[i], source: d.source })),
         indices: ia.hintsUsed,
         theme: ia.theme,
-        historyStart: ia.historyStart,
+        historyStart,
+      };
+    }
+
+    /** Trace d'une quête entièrement réussie (ce qui sera certifié). */
+    iaCertification(ia) {
+      return {
+        date: new Date(ia.endTime || Date.now())
+          .toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+        theme: ia.theme || null,
+        indices: ia.hintsUsed || 0,
+        defis: ia.defis.map(d => ({ titre: d.titre, notions: d.notions, source: d.source })),
       };
     }
 
@@ -357,7 +395,7 @@ Rappels utiles à tout moment :
       } else {
         print(`✨ L'IA a créé ta quête sur le thème : ${res.theme}.`, 'success');
       }
-      print('⚠️  Rappel : la Quête IA est une partie bonus, NON certifiée.', 'info');
+      print('🎓 Réussis les 4 défis : la Quête IA sera alors certifiée sur ton certificat PDF.', 'info');
       this.startIADefi(0);
       this.save();
       this.ui.onStateChange && this.ui.onStateChange();
@@ -395,11 +433,12 @@ Rappels utiles à tout moment :
         ia.status = 'done';
         ia.endTime = Date.now();
         ia.quetes = (ia.quetes || 0) + 1;
+        this.state.iaCertifiee = this.iaCertification(ia);
         this.ui.print('', null);
         this.ui.print(`🤖 QUÊTE IA TERMINÉE : ${ia.results.filter(Boolean).length}/${ia.defis.length} défis réussis. Bravo !`, 'success');
-        this.ui.print('   Cette partie bonus n\'est pas certifiée, mais elle figure sur ton certificat PDF', 'info');
-        this.ui.print('   dans une rubrique à part « Quête IA ». Tape  certificat  pour le télécharger.', 'mission');
-        this.ui.print('   Envie de nouveaux défis ? Tape  quete-ia  pour une nouvelle quête.', 'mission');
+        this.ui.print('🎓 Tout est fait : tes 18 missions ET ta Quête IA sont maintenant certifiées.', 'success');
+        this.ui.print('   Tape  certificat  pour télécharger ton certificat complet.', 'mission');
+        this.ui.print('   Envie de nouveaux défis ? Tape  quete-ia  pour une nouvelle quête (entraînement).', 'mission');
         this.ui.onStateChange && this.ui.onStateChange();
         this.ui.onGameFinished && this.ui.onGameFinished();
       }
@@ -496,8 +535,12 @@ Rappels utiles à tout moment :
       const mins = Math.round(((this.state.endTime || Date.now()) - this.state.startTime) / 60000);
       ctx.sink.line(`Temps de jeu : ${mins} min — Indices utilisés : ${this.state.hintsUsedTotal}`, 'info');
       const ia = this.state.ia;
+      if (this.finished && this.state.iaCertifiee) {
+        ctx.sink.line('🎓 Quête IA certifiée (une quête complète de 4 défis réussie).', 'success');
+      }
       if (this.finished && ia && ia.defis && ia.defis.length) {
-        ctx.sink.line(`🤖 Quête IA (bonus non certifié) : ${ia.results.filter(Boolean).length}/${ia.defis.length} défis réussis`, 'info');
+        ctx.sink.line(`🤖 Quête IA : ${ia.results.filter(Boolean).length}/${ia.defis.length} défis réussis`
+          + (this.state.iaCertifiee ? '' : ' (certifiée quand les 4 sont réussis)'), 'info');
         ia.defis.forEach((d, i) => {
           const done = !!ia.results[i];
           const current = ia.status === 'active' && i === ia.index;
@@ -505,7 +548,7 @@ Rappels utiles à tout moment :
             done ? 'success' : current ? 'mission' : null);
         });
       } else if (this.finished) {
-        ctx.sink.line('🤖 Quête IA : pas encore lancée — tape « quete-ia » pour 4 défis bonus.', 'info');
+        ctx.sink.line('🤖 Quête IA : pas encore lancée — tape « quete-ia » (4 défis à réussir pour la certifier).', 'info');
       }
     }
 
@@ -612,6 +655,11 @@ Rappels utiles à tout moment :
           catted: new Set(data.state.catted),
         };
         if (this.state.ia === undefined) this.state.ia = null; // sauvegardes antérieures à la Quête IA
+        if (!this.state.iaCertifiee) {
+          // Quête terminée avant que la Quête IA ne devienne certifiante
+          this.state.iaCertifiee = this.state.ia && this.state.ia.status === 'done'
+            ? this.iaCertification(this.state.ia) : null;
+        }
         return true;
       } catch { return false; }
     }
