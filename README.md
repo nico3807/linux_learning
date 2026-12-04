@@ -89,6 +89,9 @@ Le jeu est 100 % statique (HTML/CSS/JavaScript, sans framework ni build) :
 **Mémo des commandes** : le bouton « 📋 Commandes » de la barre du haut ouvre
 une fenêtre qui liste les 22 commandes Linux du jeu (rôle, options et
 formes), sans dire laquelle utiliser pour chaque mission.
+Le bouton « 🌳 Arborescence » ouvre un schéma de l'arborescence Linux
+(`assets/arborescence_linux.jpg`) : racine, dossiers système, dossier
+personnel `/home/etudiant` et site web Apache dans `/var/www/html`.
 
 Le terminal gère aussi : **historique** (flèches ↑↓), **complétion Tab**
 (commandes et chemins), `Ctrl+L` (effacer), les **pipes** (`cat x | wc -l`)

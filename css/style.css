@@ -485,7 +485,7 @@ body {
 
 /* ---------------- Mémo des commandes ---------------- */
 
-#memo-btn {
+#memo-btn, #tree-btn {
   font-family: var(--mono);
   font-size: 13px;
   color: var(--fg);
@@ -498,13 +498,14 @@ body {
   transition: border-color .15s, color .15s;
 }
 
-#memo-btn:hover, #memo-btn:focus-visible {
+#memo-btn:hover, #memo-btn:focus-visible,
+#tree-btn:hover, #tree-btn:focus-visible {
   border-color: var(--cyan);
   color: var(--cyan);
   outline: none;
 }
 
-#memomodal {
+#memomodal, #treemodal {
   display: none;
   position: fixed;
   inset: 0;
@@ -515,9 +516,9 @@ body {
   padding: 20px;
 }
 
-#memomodal.visible { display: flex; }
+#memomodal.visible, #treemodal.visible { display: flex; }
 
-#memomodal-window {
+#memomodal-window, #treemodal-window {
   width: min(760px, 100%);
   max-height: 88vh;
   display: flex;
@@ -532,7 +533,7 @@ body {
   -webkit-user-select: none;
 }
 
-#memomodal-window h2 {
+#memomodal-window h2, #treemodal-window h2 {
   color: var(--cyan);
   font-size: 18px;
   margin-bottom: 8px;
@@ -597,13 +598,13 @@ body {
   column-gap: 24px;
 }
 
-#memomodal-buttons {
+#memomodal-buttons, #treemodal-buttons {
   display: flex;
   justify-content: flex-end;
   margin-top: 14px;
 }
 
-#memo-close {
+#memo-close, #tree-close {
   font-family: var(--mono);
   font-size: 13px;
   padding: 8px 16px;
@@ -614,7 +615,34 @@ body {
   cursor: pointer;
 }
 
-#memo-close:hover, #memo-close:focus-visible { border-color: var(--cyan); color: var(--cyan); outline: none; }
+#memo-close:hover, #memo-close:focus-visible,
+#tree-close:hover, #tree-close:focus-visible { border-color: var(--cyan); color: var(--cyan); outline: none; }
+
+/* Fenêtre « Arborescence Linux » : l'image tient dans la fenêtre */
+#treemodal-window { width: min(1000px, 100%); }
+
+.tree-figure {
+  overflow: auto;
+  min-height: 0;
+  text-align: center;
+}
+
+.tree-figure img {
+  max-width: 100%;
+  max-height: calc(88vh - 150px);
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.tree-open {
+  color: var(--dim);
+  font-size: 12px;
+  margin-right: auto;
+  align-self: center;
+}
+
+.tree-open a { color: var(--cyan); }
 
 /* ---------------- Responsive ---------------- */
 
@@ -624,9 +652,9 @@ body {
   #timer { order: 2; }
   #mission-info { order: 3; flex-basis: 100%; }
   #hintbar { font-size: 11px; gap: 4px 10px; }
-  #memo-btn span { display: none; } /* icône seule sur petit écran */
-  #memomodal { padding: 10px; }
-  #memomodal-window { padding: 16px 14px 12px; max-height: 92vh; }
+  #memo-btn span, #tree-btn span { display: none; } /* icône seule sur petit écran */
+  #memomodal, #treemodal { padding: 10px; }
+  #memomodal-window, #treemodal-window { padding: 16px 14px 12px; max-height: 92vh; }
   /* Mémo en fiches : commande + rôle sur une ligne, options en dessous */
   #memo-table { font-size: 12px; }
   #memo-table thead { display: none; }

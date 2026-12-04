@@ -21,6 +21,8 @@
       </div>
       <button id="memo-btn" type="button" aria-haspopup="dialog" aria-label="Mémo des commandes"
               title="Mémo : les commandes Linux à utiliser dans le jeu">📋 <span>Commandes</span></button>
+      <button id="tree-btn" type="button" aria-haspopup="dialog" aria-label="Arborescence Linux"
+              title="Schéma de l'arborescence d'un système Linux">🌳 <span>Arborescence</span></button>
       <div id="student-label" title="Étudiant de la session en cours"></div>
       <div id="timer">⏱ 0:00</div>
     </header>
@@ -134,6 +136,28 @@
       </div>
       <div id="memomodal-buttons">
         <button id="memo-close" type="button">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arborescence Linux (bouton « Arborescence » de la barre du haut) -->
+  <div id="treemodal" role="dialog" aria-modal="true" aria-labelledby="treemodal-title">
+    <div id="treemodal-window">
+      <h2 id="treemodal-title">🌳 Arborescence Linux</h2>
+      <div class="tree-figure">
+        <img src="assets/arborescence_linux.jpg" width="1184" height="880" loading="lazy" draggable="false"
+             alt="Arborescence Linux, exemple avec l'utilisateur etudiant et Apache installé. Sous la racine / :
+             /bin commandes essentielles, /boot fichiers de démarrage, /dev périphériques, /etc configuration du système,
+             /home dossiers des utilisateurs, /lib bibliothèques essentielles, /media supports amovibles, /mnt points de montage,
+             /opt logiciels optionnels, /proc informations sur les processus, /root dossier personnel de root,
+             /run données temporaires du système, /sbin commandes d'administration, /srv données des services,
+             /tmp fichiers temporaires, /usr applications et ressources partagées, /var données variables.
+             /home/etudiant est le dossier personnel de l'utilisateur etudiant (Documents, Images, Téléchargements).
+             Le site web d'Apache se trouve dans /var/www/html (fichier index.html) : les fichiers placés ici sont servis par le serveur web.">
+      </div>
+      <div id="treemodal-buttons">
+        <p class="tree-open"><a href="assets/arborescence_linux.jpg" target="_blank" rel="noopener">Ouvrir l'image en grand</a></p>
+        <button id="tree-close" type="button">Fermer</button>
       </div>
     </div>
   </div>

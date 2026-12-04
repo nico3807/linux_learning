@@ -312,28 +312,27 @@
     if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
   });
 
-  /* ---------------- Mémo des commandes (bouton de la barre du haut) ---------------- */
-
-  const memoModal = document.getElementById('memomodal');
-  const memoBtn = document.getElementById('memo-btn');
-  const memoClose = document.getElementById('memo-close');
-
-  function openMemo() {
-    memoModal.classList.add('visible');
-    memoClose.focus();
+  /* ---------------- Fenêtres d'aide de la barre du haut ----------------
+   * « 📋 Commandes » (mémo des commandes) et « 🌳 Arborescence » (schéma
+   * de l'arborescence Linux) : ouverture par le bouton, fermeture par
+   * « Fermer », Échap ou un clic à côté, puis retour au terminal. */
+  function fenetreAide(modalId, btnId, closeId) {
+    const modal = document.getElementById(modalId);
+    const closeBtn = document.getElementById(closeId);
+    const fermer = () => { modal.classList.remove('visible'); input.focus(); };
+    document.getElementById(btnId).addEventListener('click', () => {
+      modal.classList.add('visible');
+      closeBtn.focus();
+    });
+    closeBtn.addEventListener('click', fermer);
+    modal.addEventListener('click', (e) => { if (e.target === modal) fermer(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('visible')) { e.preventDefault(); fermer(); }
+    });
   }
 
-  function closeMemo() {
-    memoModal.classList.remove('visible');
-    input.focus();
-  }
-
-  memoBtn.addEventListener('click', openMemo);
-  memoClose.addEventListener('click', closeMemo);
-  memoModal.addEventListener('click', (e) => { if (e.target === memoModal) closeMemo(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && memoModal.classList.contains('visible')) { e.preventDefault(); closeMemo(); }
-  });
+  fenetreAide('memomodal', 'memo-btn', 'memo-close');
+  fenetreAide('treemodal', 'tree-btn', 'tree-close');
 
   /* ---------------- Pop-up du certificat PDF ---------------- */
 

@@ -255,6 +255,9 @@ l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
 - **Mémo des commandes** : le bouton « 📋 Commandes » (barre du haut) liste
   les 22 commandes du jeu avec leur rôle et leurs options, sans indiquer
   la mission où les utiliser (ni nginx, ni les droits 600 / 755).
+- **Arborescence Linux** : le bouton « 🌳 Arborescence » (barre du haut)
+  affiche le schéma de l'arborescence (`assets/arborescence_linux.jpg`,
+  à remplacer par une autre image du même nom si besoin).
 - **Copier-coller désactivé** dans le terminal et l'éditeur : les
   étudiants doivent taper chaque commande (un message le rappelle s'ils
   essaient de coller). L'historique (flèches ↑↓) et la complétion Tab
