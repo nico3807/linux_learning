@@ -312,6 +312,29 @@
     if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
   });
 
+  /* ---------------- Mémo des commandes (bouton de la barre du haut) ---------------- */
+
+  const memoModal = document.getElementById('memomodal');
+  const memoBtn = document.getElementById('memo-btn');
+  const memoClose = document.getElementById('memo-close');
+
+  function openMemo() {
+    memoModal.classList.add('visible');
+    memoClose.focus();
+  }
+
+  function closeMemo() {
+    memoModal.classList.remove('visible');
+    input.focus();
+  }
+
+  memoBtn.addEventListener('click', openMemo);
+  memoClose.addEventListener('click', closeMemo);
+  memoModal.addEventListener('click', (e) => { if (e.target === memoModal) closeMemo(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && memoModal.classList.contains('visible')) { e.preventDefault(); closeMemo(); }
+  });
+
   /* ---------------- Pop-up du certificat PDF ---------------- */
 
   const certModal = document.getElementById('certmodal');

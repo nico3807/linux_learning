@@ -252,6 +252,9 @@ l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
 
 - **Rien ne sort du navigateur** : aucune vraie commande n'est exécutée,
   aucun risque pour les postes.
+- **Mémo des commandes** : le bouton « 📋 Commandes » (barre du haut) liste
+  les 22 commandes du jeu avec leur rôle et leurs options, sans indiquer
+  la mission où les utiliser (ni nginx, ni les droits 600 / 755).
 - **Copier-coller désactivé** dans le terminal et l'éditeur : les
   étudiants doivent taper chaque commande (un message le rappelle s'ils
   essaient de coller). L'historique (flèches ↑↓) et la complétion Tab

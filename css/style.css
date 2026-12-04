@@ -483,6 +483,139 @@ body {
 #cert-cancel { background: #101a26; color: var(--dim); }
 #cert-cancel:hover { color: var(--fg); border-color: var(--cyan); }
 
+/* ---------------- Mémo des commandes ---------------- */
+
+#memo-btn {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg);
+  background: #121a24;
+  border: 1px solid #2a3648;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s;
+}
+
+#memo-btn:hover, #memo-btn:focus-visible {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  outline: none;
+}
+
+#memomodal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 12, .8);
+  z-index: 55;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#memomodal.visible { display: flex; }
+
+#memomodal-window {
+  width: min(760px, 100%);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: #0e141b;
+  border: 1px solid var(--cyan);
+  border-radius: 12px;
+  padding: 22px 24px 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6), 0 0 40px rgba(77, 208, 225, .12);
+  /* Copier-coller désactivé : le mémo se lit, il ne se copie pas */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#memomodal-window h2 {
+  color: var(--cyan);
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.memo-intro {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.memo-intro b { color: var(--green); }
+
+.memo-scroll { overflow-y: auto; min-height: 0; }
+
+#memo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#memo-table th {
+  position: sticky;
+  top: 0;
+  background: #0e141b;
+  color: var(--yellow);
+  text-align: left;
+  font-weight: normal;
+  padding: 6px 8px;
+  border-bottom: 1px solid #33415a;
+}
+
+#memo-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #1d2733;
+  vertical-align: top;
+  line-height: 1.4;
+}
+
+#memo-table td:first-child { white-space: nowrap; }
+#memo-table td:nth-child(3) { color: var(--dim); }
+#memo-table tbody tr:hover { background: #121b26; }
+
+#memomodal-window code {
+  color: var(--green);
+  font-family: var(--mono);
+}
+
+#memomodal-window h3 {
+  color: var(--yellow);
+  font-size: 14px;
+  font-weight: normal;
+  margin: 16px 0 6px;
+}
+
+#memo-notations {
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.7;
+  columns: 2;
+  column-gap: 24px;
+}
+
+#memomodal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+#memo-close {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid #33415a;
+  background: #101a26;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+#memo-close:hover, #memo-close:focus-visible { border-color: var(--cyan); color: var(--cyan); outline: none; }
+
 /* ---------------- Responsive ---------------- */
 
 @media (max-width: 640px) {
@@ -491,6 +624,23 @@ body {
   #timer { order: 2; }
   #mission-info { order: 3; flex-basis: 100%; }
   #hintbar { font-size: 11px; gap: 4px 10px; }
+  #memo-btn span { display: none; } /* icône seule sur petit écran */
+  #memomodal { padding: 10px; }
+  #memomodal-window { padding: 16px 14px 12px; max-height: 92vh; }
+  /* Mémo en fiches : commande + rôle sur une ligne, options en dessous */
+  #memo-table { font-size: 12px; }
+  #memo-table thead { display: none; }
+  #memo-table tr {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    column-gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid #1d2733;
+  }
+  #memo-table td { border: none; padding: 1px 0; }
+  #memo-table td:nth-child(3) { grid-column: 2; }
+  #memo-table td:nth-child(3):empty { display: none; }
+  #memo-notations { columns: 1; }
 }
 
 /* Barre de défilement discrète */

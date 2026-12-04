@@ -86,6 +86,10 @@ Le jeu est 100 % statique (HTML/CSS/JavaScript, sans framework ni build) :
 | `exit` / `logout` / `deconnexion` | sauvegarde la session et change d'étudiant |
 | `reset --confirm` | recommence la partie de l'étudiant connecté |
 
+**Mémo des commandes** : le bouton « 📋 Commandes » de la barre du haut ouvre
+une fenêtre qui liste les 22 commandes Linux du jeu (rôle, options et
+formes), sans dire laquelle utiliser pour chaque mission.
+
 Le terminal gère aussi : **historique** (flèches ↑↓), **complétion Tab**
 (commandes et chemins), `Ctrl+L` (effacer), les **pipes** (`cat x | wc -l`)
 et les **redirections** (`>`, `>>`).
