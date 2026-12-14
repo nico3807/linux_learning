@@ -43,6 +43,7 @@ function atMission(n, label) {
 
 console.log('— Démarrage du jeu (session nominative) —');
 const resumed0 = game.startForPlayer('Nicolas', 'Maurin');
+const exportDebut = game.exportSave(); // partie à la mission 1, pour un test de reprise plus bas
 assert(resumed0 === false, 'Première connexion : nouvelle partie (pas de reprise)');
 atMission(1, 'Le jeu démarre à la mission 1');
 assert(game.listPlayers().length === 1 && game.listPlayers()[0].prenom === 'Nicolas',
@@ -521,6 +522,33 @@ await p3;
 assert(game.state.ia.status === 'active' && game.state.ia.index === 0, 'quete-ia --nouvelle : nouvelle quête générée');
 assert(game.getStats().ia.certifiee === true, 'Une nouvelle quête en cours ne retire pas la certification déjà obtenue');
 game.save();
+
+console.log('\n— Reprise de partie depuis un certificat PDF (changement de poste) —');
+const pdf = (sauvegarde) => `%PDF-1.3\n1 0 obj\n<< /Title (Certificat) /Keywords (${sauvegarde}) >>\nendobj\n%%EOF`;
+const exportFin = game.exportSave();
+const lu = Game.extraireSauvegarde(pdf(exportFin));
+assert(lu.data && lu.data.player.prenom === 'Nicolas' && lu.data.finished === true, 'La sauvegarde est retrouvée dans le PDF');
+const memPoste2 = {};
+const storagePoste2 = { get: k => memPoste2[k] ?? null, set: (k, v) => { memPoste2[k] = v; }, remove: k => { delete memPoste2[k]; } };
+const poste2 = new Game.GameEngine({ print() {}, clear() {}, openEditor() {}, onStateChange() {}, storage: storagePoste2 });
+const imp = poste2.importSave(lu.data);
+assert(imp.ok && imp.player.nom === 'Maurin', 'Import sur un autre poste accepté');
+assert(poste2.startForPlayer(imp.player.prenom, imp.player.nom) === true && poste2.finished === true,
+  'La session reprend la partie importée');
+assert(poste2.iaDefi() && poste2.iaDefi().titre === game.iaDefi().titre && poste2.state.history.length === game.state.history.length,
+  'Quête IA en cours et historique complet restaurés');
+assert(poste2.fs.isFile('/var/www/html/index.html') && poste2.state.iaCertifiee,
+  'Système de fichiers et certification de la Quête IA restaurés');
+assert(poste2.listPlayers().some(p => p.prenom === 'Nicolas'), 'La partie importée apparaît dans la liste du poste');
+const coupe = exportFin.replace(/^(MMILQ-SAVE-v1:.{40})(.{40})/, '$1\\\n$2');
+assert(Game.extraireSauvegarde(pdf(coupe)).data, 'Sauvegarde coupée sur plusieurs lignes dans le PDF : relue quand même');
+const retouche = exportFin.replace(/^(MMILQ-SAVE-v1:.{50})(.)/, (m, a, c) => a + (c === 'A' ? 'B' : 'A'));
+assert(Game.extraireSauvegarde(pdf(retouche)).erreur === 'abimee', 'PDF retouché : sauvegarde refusée');
+assert(Game.extraireSauvegarde('%PDF-1.3\n<< /Title (x) >>').erreur === 'aucune', 'PDF sans sauvegarde (ancien certificat) : signalé');
+assert(Game.extraireSauvegarde('bonjour').erreur === 'pas_pdf', 'Fichier qui n\'est pas un PDF : signalé');
+const ancien = poste2.importSave(Game.extraireSauvegarde(pdf(exportDebut)).data);
+assert(ancien.erreur === 'plus_avance', 'Certificat plus ancien que la partie du poste : la partie du poste est conservée');
+assert(poste2.importSave({ player: { prenom: 'X' } }).erreur === 'contenu', 'Sauvegarde incomplète : refusée');
 
 /* Sessions multi-étudiants sur le même poste */
 console.log('\n— Sessions multi-étudiants —');

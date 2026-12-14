@@ -23,6 +23,8 @@
               title="Mémo : les commandes Linux à utiliser dans le jeu">📋 <span>Commandes</span></button>
       <button id="tree-btn" type="button" aria-haspopup="dialog" aria-label="Arborescence Linux"
               title="Schéma de l'arborescence d'un système Linux">🌳 <span>Arborescence</span></button>
+      <button id="quest-btn" type="button" aria-haspopup="dialog" aria-label="Nouvelle Quête IA" hidden
+              title="Abandonner la Quête IA en cours et en demander une nouvelle à l'IA">🔄 <span>Nouvelle quête</span></button>
       <div id="student-label" title="Étudiant de la session en cours"></div>
       <div id="timer">⏱ 0:00</div>
     </header>
@@ -80,6 +82,13 @@
       <p id="login-error" role="alert"></p>
       <div id="loginmodal-buttons">
         <button id="login-start">▶ Démarrer la session</button>
+      </div>
+      <div id="login-import-zone">
+        <p class="login-import-title">Tu changes de poste ?</p>
+        <button id="login-import" type="button">📂 Reprendre ma partie depuis un certificat PDF</button>
+        <input id="login-file" type="file" accept="application/pdf,.pdf" hidden>
+        <p class="login-import-help">Choisis le certificat ou l'attestation PDF téléchargé(e) à ta dernière
+          séance : ta partie reprend exactement où tu l'avais laissée.</p>
       </div>
       <div id="login-sessions" hidden>
         <p id="login-sessions-title">Parties déjà enregistrées sur ce poste — clique pour reprendre :</p>
@@ -158,6 +167,18 @@
       <div id="treemodal-buttons">
         <p class="tree-open"><a href="assets/arborescence_linux.jpg" target="_blank" rel="noopener">Ouvrir l'image en grand</a></p>
         <button id="tree-close" type="button">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation « Nouvelle quête » (Quête IA) -->
+  <div id="questmodal" role="dialog" aria-modal="true" aria-labelledby="questmodal-title">
+    <div id="questmodal-window">
+      <h2 id="questmodal-title">🔄 Nouvelle Quête IA</h2>
+      <p id="questmodal-desc"></p>
+      <div id="questmodal-buttons">
+        <button id="quest-cancel" type="button">Annuler</button>
+        <button id="quest-confirm" type="button">Générer une nouvelle quête</button>
       </div>
     </div>
   </div>

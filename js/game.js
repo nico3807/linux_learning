@@ -656,22 +656,56 @@ Rappels utiles à tout moment :
 
     /* ---------------- Sauvegarde ---------------- */
 
+    /** État complet de la partie, tel qu'il est sauvegardé. */
+    serialiser() {
+      return {
+        player: this.player,
+        fs: this.fs.toJSON(),
+        cwd: this.cwd,
+        finished: this.finished,
+        state: {
+          ...this.state,
+          used: [...this.state.used],
+          catted: [...this.state.catted],
+        },
+      };
+    }
+
     save() {
       if (!this.player) return;
       try {
-        this.storage.set(this.saveKey(), JSON.stringify({
-          player: this.player,
-          fs: this.fs.toJSON(),
-          cwd: this.cwd,
-          finished: this.finished,
-          state: {
-            ...this.state,
-            used: [...this.state.used],
-            catted: [...this.state.catted],
-          },
-        }));
+        this.storage.set(this.saveKey(), JSON.stringify(this.serialiser()));
         this.updateRegistry();
       } catch { /* stockage indisponible : le jeu reste jouable sans sauvegarde */ }
+    }
+
+    /** Sauvegarde à glisser dans le certificat PDF (reprise sur un autre poste). */
+    exportSave() {
+      return encoderSauvegarde(JSON.stringify(this.serialiser()));
+    }
+
+    /**
+     * Reprise depuis un certificat PDF : enregistre la partie importée sur ce
+     * poste, au nom qu'elle porte. Refusée si la partie déjà enregistrée ici
+     * pour ce nom est plus avancée. Retourne { ok, player } ou { erreur, player }.
+     * La session démarre ensuite normalement (startForPlayer).
+     */
+    importSave(data) {
+      const valide = data && typeof data === 'object' && data.player
+        && typeof data.player.prenom === 'string' && data.player.prenom.trim()
+        && typeof data.player.nom === 'string' && data.player.nom.trim()
+        && data.fs && typeof data.fs === 'object' && data.fs.type === 'dir'
+        && data.state && typeof data.state === 'object'
+        && typeof data.state.missionIndex === 'number' && Array.isArray(data.state.history);
+      if (!valide) return { erreur: 'contenu' };
+      const player = { prenom: data.player.prenom.trim(), nom: data.player.nom.trim() };
+      const cle = `${SAVE_PREFIX}:save:${slug(player.nom)}_${slug(player.prenom)}`;
+      try {
+        const locale = this.storage.get(cle);
+        if (locale && avancement(JSON.parse(locale)) > avancement(data)) return { erreur: 'plus_avance', player };
+      } catch { /* sauvegarde locale illisible : remplacée */ }
+      this.storage.set(cle, JSON.stringify({ ...data, player }));
+      return { ok: true, player };
     }
 
     loadSave() {
@@ -711,7 +745,69 @@ Rappels utiles à tout moment :
     return { get: k => mem[k] || null, set: (k, v) => { mem[k] = v; }, remove: k => { delete mem[k]; } };
   }
 
-  return { GameEngine, SAVE_PREFIX, REGISTRY_KEY };
+  /* ============================================================
+   * Sauvegarde embarquée dans le certificat PDF
+   * Chaque PDF (certificat ou attestation) porte la partie complète, en
+   * base64, dans ses propriétés : on peut la reprendre sur un autre poste.
+   * L'empreinte détecte un PDF abîmé ou retouché à la main ; ce n'est pas
+   * une signature (le jeu tourne entièrement dans le navigateur).
+   * ============================================================ */
+  const MARQUEUR = 'MMILQ-SAVE-v1';
+
+  function empreinte(s) {
+    let h1 = 0x811c9dc5, h2 = 0x9747b28c;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ c, 0x5bd1e995) >>> 0;
+    }
+    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+  }
+
+  function versBase64(texte) {
+    const octets = new TextEncoder().encode(texte);
+    let bin = '';
+    for (let i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  function depuisBase64(b64) {
+    const bin = atob(b64);
+    const octets = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(octets);
+  }
+
+  function encoderSauvegarde(json) {
+    const b64 = versBase64(json);
+    return `${MARQUEUR}:${b64}:${empreinte(b64)}`;
+  }
+
+  /**
+   * Retrouve la sauvegarde dans le contenu d'un PDF (lu comme texte).
+   * Retourne { data } ou { erreur : 'pas_pdf' | 'aucune' | 'abimee' | 'illisible' }.
+   */
+  function extraireSauvegarde(texte) {
+    const t = String(texte);
+    if (!t.startsWith('%PDF')) return { erreur: 'pas_pdf' };
+    const m = t.match(/MMILQ-SAVE-v1:([A-Za-z0-9+/=\\\r\n]+):([0-9a-f]{16})/);
+    if (!m) return { erreur: 'aucune' };
+    const b64 = m[1].replace(/[\\\r\n]/g, '');
+    if (empreinte(b64) !== m[2]) return { erreur: 'abimee' };
+    try { return { data: JSON.parse(depuisBase64(b64)) }; } catch { return { erreur: 'illisible' }; }
+  }
+
+  /** Avancement d'une partie sauvegardée (pour ne pas écraser une partie plus avancée). */
+  function avancement(d) {
+    const st = (d && d.state) || {};
+    if (!d || !d.finished) return st.missionIndex || 0;
+    let score = M.missions.length;
+    if (st.iaCertifiee) score += 10;
+    if (st.ia && Array.isArray(st.ia.results)) score += st.ia.results.filter(Boolean).length;
+    return score;
+  }
+
+  return { GameEngine, SAVE_PREFIX, REGISTRY_KEY, encoderSauvegarde, extraireSauvegarde };
 })();
 
 if (typeof module !== 'undefined') module.exports = Game;

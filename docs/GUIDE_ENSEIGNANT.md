@@ -263,6 +263,16 @@ l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
 - **Arborescence Linux** : le bouton « 🌳 Arborescence » (barre du haut)
   affiche le schéma de l'arborescence (`assets/arborescence_linux.jpg`,
   à remplacer par une autre image du même nom si besoin).
+- **Changement de poste** : faire télécharger le certificat ou l'attestation
+  PDF en fin de séance. Il contient la sauvegarde de la partie : sur un autre
+  poste, l'étudiant clique sur « 📂 Reprendre ma partie depuis un certificat
+  PDF » dans l'écran d'accueil. Les PDF produits avant la mise à jour de
+  décembre 2026 ne contiennent pas cette sauvegarde. La sauvegarde est
+  protégée contre les erreurs (PDF abîmé), pas contre une falsification
+  volontaire : l'historique des commandes reste la trace de référence.
+- **Quête IA bloquée** (défi mal compris, IA décevante) : le bouton
+  « 🔄 Nouvelle quête » (barre du haut, après les 18 missions) en génère
+  une autre après confirmation, au plus une fois par minute.
 - **Copier-coller désactivé** dans le terminal et l'éditeur : les
   étudiants doivent taper chaque commande (un message le rappelle s'ils
   essaient de coller). L'historique (flèches ↑↓) et la complétion Tab

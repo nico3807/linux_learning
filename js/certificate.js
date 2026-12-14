@@ -61,6 +61,15 @@ const Certificate = (() => {
     const prenom = sanitize(opts.prenom);
     const nom = sanitize(opts.nom).toUpperCase();
 
+    // Sauvegarde de la partie, invisible à l'écran (propriétés du PDF) :
+    // permet de reprendre la partie sur un autre poste depuis ce PDF.
+    doc.setProperties({
+      title: `MMI Linux Quest — ${prenom} ${nom}`,
+      subject: finished ? 'Certificat de réussite' : 'Attestation de parcours',
+      creator: 'MMI Linux Quest',
+      ...(opts.sauvegarde ? { keywords: opts.sauvegarde } : {}),
+    });
+
     const [logoLeft, logoRight] = await Promise.all([loadImage(LOGO_LEFT), loadImage(LOGO_RIGHT)]);
 
     /* ---------- Filigrane « NON TERMINÉ » (avant le contenu) ---------- */

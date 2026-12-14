@@ -102,6 +102,10 @@
     const m = game.currentMission();
     const ia = game.state.ia;
     const defi = game.iaDefi();
+    // « Nouvelle quête » : seulement après les 18 missions, inactif pendant une génération
+    const boutonQuete = document.getElementById('quest-btn');
+    boutonQuete.hidden = !game.finished;
+    boutonQuete.disabled = !!game.iaLoading;
     if (!game.finished) {
       missionLabel.textContent = `Mission ${m.id}/${total} — ${m.titre}`;
       progressBar.style.width = Math.round((done / total) * 100) + '%';
@@ -132,15 +136,20 @@
 
   /* ---------------- Saisie ---------------- */
 
-  function submit() {
-    const line = input.value;
+  /** Exécute une ligne comme si elle avait été tapée (affichée et gardée dans l'historique). */
+  function executer(line) {
     print(promptText(), 'prompt', true);
     print(line + '\n', 'typed', true);
+    game.execute(line);
+    updateHeader();
+  }
+
+  function submit() {
+    const line = input.value;
     input.value = '';
     histIndex = -1;
     histDraft = '';
-    game.execute(line);
-    updateHeader();
+    executer(line);
   }
 
   input.addEventListener('keydown', (e) => {
@@ -316,11 +325,12 @@
    * « 📋 Commandes » (mémo des commandes) et « 🌳 Arborescence » (schéma
    * de l'arborescence Linux) : ouverture par le bouton, fermeture par
    * « Fermer », Échap ou un clic à côté, puis retour au terminal. */
-  function fenetreAide(modalId, btnId, closeId) {
+  function fenetreAide(modalId, btnId, closeId, avantOuverture) {
     const modal = document.getElementById(modalId);
     const closeBtn = document.getElementById(closeId);
     const fermer = () => { modal.classList.remove('visible'); input.focus(); };
     document.getElementById(btnId).addEventListener('click', () => {
+      if (avantOuverture) avantOuverture();
       modal.classList.add('visible');
       closeBtn.focus();
     });
@@ -329,10 +339,31 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && modal.classList.contains('visible')) { e.preventDefault(); fermer(); }
     });
+    return fermer;
   }
 
   fenetreAide('memomodal', 'memo-btn', 'memo-close');
   fenetreAide('treemodal', 'tree-btn', 'tree-close');
+
+  /* « 🔄 Nouvelle quête » : abandonne la Quête IA en cours et en demande
+   * une autre (visible après les 18 missions). Passe par la commande
+   * « quete-ia --nouvelle », affichée et gardée dans l'historique. */
+  const questDesc = document.getElementById('questmodal-desc');
+  const fermerQuete = fenetreAide('questmodal', 'quest-btn', 'quest-cancel', () => {
+    const ia = game.state.ia;
+    const defi = game.iaDefi();
+    const certifiee = !!game.state.iaCertifiee;
+    questDesc.textContent = (defi
+      ? `Tu vas abandonner le défi en cours (défi ${ia.index + 1}/${ia.defis.length} « ${defi.titre} ») : `
+        + 'la progression de cette quête sera perdue. L\'IA va te préparer 4 nouveaux défis.'
+      : 'L\'IA va te préparer 4 nouveaux défis sur les notions des 18 missions.')
+      + (certifiee ? ' Ta Quête IA déjà certifiée le reste.' : '')
+      + ' Une nouvelle quête peut être demandée au plus une fois par minute.';
+  });
+  document.getElementById('quest-confirm').addEventListener('click', () => {
+    fermerQuete();
+    executer('quete-ia --nouvelle');
+  });
 
   /* ---------------- Pop-up du certificat PDF ---------------- */
 
@@ -357,14 +388,14 @@
           : 'certifie les 18 missions. La Quête IA y figure comme <b>non certifiée</b> '
             + (ia.commencee ? `(${ia.reussis}/${ia.total} défis réussis)` : '(pas encore commencée)')
             + ' : réussis ses 4 défis pour qu\'elle soit certifiée. ')
-        + 'Il sera établi au nom de :';
+        + '<b>Garde ce PDF</b> : il permet aussi de reprendre ta partie sur un autre poste. Il sera établi au nom de :';
     } else {
       const s = game.getStats();
       certTitle.textContent = '📜 Attestation de parcours';
       certDesc.innerHTML = `Séance terminée avant la fin du jeu ? Pas de souci !<br>`
         + `Le document PDF portera la mention <b>« NON TERMINÉ »</b> `
         + `(${s.missionsDone}/${s.missionsTotal} missions réussies) et inclura `
-        + `l'historique de tes commandes. Il sera établi au nom de :`;
+        + `l'historique de tes commandes. <b>Garde ce PDF</b> : il te permettra de reprendre ta partie, même sur un autre poste. Il sera établi au nom de :`;
     }
     certModal.classList.add('visible');
     certGenerate.focus();
@@ -385,6 +416,7 @@
         prenom, nom,
         stats: game.getStats(),
         history: game.state.history,
+        sauvegarde: game.exportSave(),
       });
       closeCertModal();
       const mention = game.finished ? `Bravo ${prenom} !` : `(mention « Non terminé » — reviens le compléter !)`;
@@ -454,6 +486,44 @@
   }
 
   /** Démarre (ou reprend) la session de l'étudiant identifié. */
+  /* Reprise depuis un certificat PDF (changement de poste) */
+  const loginImport = document.getElementById('login-import');
+  const loginFile = document.getElementById('login-file');
+  let messageImport = null;
+  const ERREURS_IMPORT = {
+    pas_pdf: 'Ce fichier n\'est pas un PDF. Choisis le certificat ou l\'attestation téléchargé(e) depuis le jeu.',
+    aucune: 'Ce PDF ne contient pas de sauvegarde de partie. Seuls les certificats et attestations '
+      + 'téléchargés depuis le jeu après sa mise à jour de décembre 2026 en contiennent une.',
+    abimee: 'Ce PDF a été modifié ou abîmé : la sauvegarde qu\'il contient n\'est plus valide.',
+    illisible: 'La sauvegarde contenue dans ce PDF est illisible.',
+    contenu: 'La sauvegarde contenue dans ce PDF est incomplète.',
+  };
+
+  loginImport.addEventListener('click', () => loginFile.click());
+  loginFile.addEventListener('change', async () => {
+    const fichier = loginFile.files[0];
+    loginFile.value = '';
+    if (!fichier) return;
+    loginError.textContent = '';
+    try {
+      const texte = new TextDecoder('latin1').decode(await fichier.arrayBuffer());
+      const lu = Game.extraireSauvegarde(texte);
+      if (lu.erreur) { loginError.textContent = ERREURS_IMPORT[lu.erreur]; return; }
+      const res = game.importSave(lu.data);
+      if (res.erreur === 'plus_avance') {
+        loginError.textContent = `La partie de ${res.player.prenom} ${res.player.nom.toUpperCase()} déjà enregistrée `
+          + 'sur ce poste est plus avancée que celle du certificat : elle est conservée. Clique sur ton nom dans la liste pour la reprendre.';
+        return;
+      }
+      if (res.erreur) { loginError.textContent = ERREURS_IMPORT[res.erreur]; return; }
+      messageImport = `📂 Partie de ${res.player.prenom} reprise depuis le certificat « ${fichier.name} » : `
+        + 'tu continues exactement où tu t\'étais arrêté(e).';
+      beginSession(res.player.prenom, res.player.nom);
+    } catch (e) {
+      loginError.textContent = 'Lecture du fichier impossible : ' + e.message;
+    }
+  });
+
   function beginSession(prenom, nom) {
     prenom = prenom.trim();
     nom = nom.trim();
@@ -465,7 +535,11 @@
     loginModal.classList.remove('visible');
     clear();
     const resumed = game.startForPlayer(prenom, nom);
-    if (resumed) {
+    if (messageImport) {
+      print(messageImport + '\n', 'success', true);
+      print('', null);
+      messageImport = null;
+    } else if (resumed) {
       print(`💾 Bon retour ${game.player.prenom} ! Ta partie reprend là où tu l'avais laissée.\n`, 'info', true);
       print('', null);
     }

@@ -64,6 +64,12 @@ Le jeu est 100 % statique (HTML/CSS/JavaScript, sans framework ni build) :
   du titre, la date, la durée du parcours et les indices utilisés — suivi de
   **l'historique complet des commandes saisies** pendant la partie. La
   commande `certificat` permet de le régénérer à tout moment après la fin.
+- **Changement de poste ?** Chaque certificat ou attestation PDF contient la
+  sauvegarde complète de la partie (invisible, dans les propriétés du PDF).
+  Sur un autre poste, le bouton « 📂 Reprendre ma partie depuis un
+  certificat PDF » de l'écran d'accueil la recharge : missions, fichiers,
+  Quête IA et historique. Une partie déjà présente sur le poste et plus
+  avancée n'est jamais écrasée.
 - **Séance finie avant la fin du jeu ?** Le certificat peut être édité **à
   tout moment** via le bouton « 📜 certificat » de la barre du bas (ou la
   commande `certificat`) : le document devient une « Attestation de
@@ -84,6 +90,7 @@ Le jeu est 100 % statique (HTML/CSS/JavaScript, sans framework ni build) :
 | `quete-ia` | après les 18 missions : lance la Quête IA (4 défis générés par une IA) |
 | `quete-ia --nouvelle` | abandonne la quête IA en cours et en génère une autre |
 | `verifier` | Quête IA : objectifs du défi en cours, remplis (✔) ou à faire (✘) |
+| bouton « 🔄 Nouvelle quête » | après les 18 missions : abandonne la quête IA en cours et en demande une autre (après confirmation) |
 | `exit` / `logout` / `deconnexion` | sauvegarde la session et change d'étudiant |
 | `reset --confirm` | recommence la partie de l'étudiant connecté |
 
