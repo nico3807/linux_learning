@@ -139,6 +139,13 @@ const Shell = (() => {
       run(ctx, args) { ctx.game.startAIQuest(ctx, args); },
     },
 
+    verifier: {
+      desc: '🔎 Quête IA : objectifs du défi en cours, remplis (✔) ou à faire (✘)',
+      usage: 'verifier',
+      man: 'Liste les objectifs du défi de la Quête IA en cours : ✔ = rempli,\n    ✘ = encore à faire. La commande attendue n\'est jamais donnée :\n    relis la consigne (« mission ») ou demande un « indice ».',
+      run(ctx) { ctx.game.verifyAIDefi(ctx); },
+    },
+
     man: {
       desc: 'affiche le manuel d\'une commande',
       usage: 'man <commande>',

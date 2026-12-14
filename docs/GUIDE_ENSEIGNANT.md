@@ -226,6 +226,11 @@ l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
 
 - Chaque défi a été **rejoué automatiquement** avant d'être proposé : il
   est forcément faisable avec les commandes du jeu.
+- Un étudiant bloqué sur un défi IA tape **`verifier`** : chaque objectif
+  s'affiche avec ✔ (rempli) ou ✘ (à faire), par exemple « ✘ le fichier
+  ~/quete_ia/defi_1/clients/cafe_lumiere/brief.txt existe ». La commande
+  attendue et les droits numériques ne sont jamais dévoilés.
+- Le défi N travaille toujours dans `~/quete_ia/defi_N`.
 - Si l'IA est injoignable (réseau, quota), 4 **défis de secours** fixes
   sont proposés à la place : la note cachée (fichiers cachés +
   redirection), le dossier de presse (`chmod 600` / `755` + `ls -l`), le

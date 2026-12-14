@@ -41,7 +41,7 @@ const QueteIA = (() => {
 
   /* Commandes interdites dans une solution (jeu, interactif, sortie) */
   const SOLUTION_INTERDITES = ['nano', 'quete-ia', 'reset', 'exit', 'logout', 'deconnexion',
-    'certificat', 'indice', 'mission', 'progression', 'aide', 'help', 'clear'];
+    'certificat', 'indice', 'mission', 'progression', 'aide', 'help', 'clear', 'verifier'];
 
   const THEMES = [
     'un festival de courts-métrages étudiants', 'la webradio du BDE MMI', 'un portfolio de photographe',
@@ -143,7 +143,7 @@ RÈGLES IMPÉRATIVES :
   /** Liste des commandes simulées (nom + syntaxe), tirée de commands.js. */
   function listeCommandes(COMMANDS) {
     const jeu = ['aide', 'help', 'indice', 'mission', 'progression', 'certificat', 'exit', 'logout',
-      'deconnexion', 'reset', 'quete-ia', 'clear', 'history'];
+      'deconnexion', 'reset', 'quete-ia', 'clear', 'history', 'verifier'];
     return Object.entries(COMMANDS)
       .filter(([k]) => !jeu.includes(k))
       .map(([k, v]) => `- ${v.usage || k}`)
@@ -454,9 +454,65 @@ RÈGLES IMPÉRATIVES :
 ${defi.consigne}
 
   💡 Bloqué(e) ? Tape : indice
+  🔎 Où en es-tu ? Tape : verifier
   ${origine}
   🎓 La Quête IA est certifiée une fois ses ${total} défis réussis.
 `;
+  }
+
+  /**
+   * Objectif d'un défi en mots, pour la commande « verifier ». Ne dévoile
+   * que ce que la consigne dit déjà : ni la commande attendue, ni les
+   * droits numériques à calculer.
+   */
+  function decrire(c) {
+    const p = c.chemin ? V.pretty(c.chemin) : '';
+    switch (c.type) {
+      case 'existe': return `${p} existe`;
+      case 'absent': return `${p} n'existe plus`;
+      case 'est_dossier': return `le dossier ${p} existe`;
+      case 'est_fichier': return `le fichier ${p} existe`;
+      case 'contient': return `${p} contient « ${c.texte} »`;
+      case 'ne_contient_pas': return `${p} ne contient pas « ${c.texte} »`;
+      case 'nb_lignes_min': return `${p} contient au moins ${c.n} ligne${c.n > 1 ? 's' : ''} non vide${c.n > 1 ? 's' : ''}`;
+      case 'droits': return `${p} a les droits demandés dans la consigne`;
+      case 'commande_utilisee': return 'la commande attendue a été utilisée pendant ce défi (voir les indices)';
+      case 'fichier_affiche': return `le contenu actuel de ${p} a été affiché dans le terminal`;
+      case 'droits_affiches': return `les droits actuels de ${p} ont été affichés (liste détaillée)`;
+      case 'page_testee': {
+        const chemin = c.chemin.slice(WEB.length);
+        return `la page localhost${chemin === '/index.html' ? '' : chemin} a été récupérée depuis le terminal`
+          + ' après sa dernière modification';
+      }
+      case 'service': return `le service ${c.nom} est ${c.etat === 'actif' ? 'actif' : 'arrêté'}`;
+      case 'dossier_courant': return `tu te trouves dans ${p}`;
+      default: return 'objectif du défi';
+    }
+  }
+
+  /**
+   * Le défi n° N travaille dans ~/quete_ia/defi_N (et /var/www/html/defi_N.html) :
+   * remplace le seul numéro de dossier utilisé par le défi (defi_K ou secours_K).
+   * Un défi qui en mêle plusieurs est laissé tel quel.
+   */
+  function renumeroter(defi, n) {
+    const jetons = new Set();
+    const collecte = (v) => {
+      if (typeof v === 'string') { for (const m of v.matchAll(/\b(?:defi|secours)_\d+(?!\d)/g)) jetons.add(m[0]); }
+      else if (Array.isArray(v)) v.forEach(collecte);
+      else if (v && typeof v === 'object') Object.values(v).forEach(collecte);
+    };
+    collecte(defi);
+    const nouveau = `defi_${n}`;
+    if (jetons.size !== 1 || jetons.has(nouveau)) return defi;
+    const re = new RegExp(`\\b${[...jetons][0]}(?!\\d)`, 'g');
+    const remplace = (v) => {
+      if (typeof v === 'string') return v.replace(re, nouveau);
+      if (Array.isArray(v)) return v.map(remplace);
+      if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, remplace(x)]));
+      return v;
+    };
+    return remplace(defi);
   }
 
   /** Défi prêt à jouer : sans la solution (jamais montrée ni sauvegardée). */
@@ -668,7 +724,12 @@ brouillon.
       const sel = selectionner(Shell, fs, state, retenus.concat(secours(COMMANDS)), NB_DEFIS);
       retenus = sel.valides;
     }
-    const defis = retenus.slice(0, NB_DEFIS).map((d, i) => sansSolution(d, i < deIA ? 'ia' : 'secours'));
+    // Numérotation : le défi n° N travaille dans defi_N. Les défis renumérotés
+    // sont rejoués une dernière fois ; au moindre écart, on garde l'original.
+    let finaux = retenus.slice(0, NB_DEFIS);
+    const renumerotes = finaux.map((d, i) => renumeroter(d, i + 1));
+    if (selectionner(Shell, fs, state, renumerotes, NB_DEFIS).valides.length === finaux.length) finaux = renumerotes;
+    const defis = finaux.map((d, i) => sansSolution(d, i < deIA ? 'ia' : 'secours'));
     return { defis, fournisseur, nbSecours: defis.length - Math.min(deIA, defis.length), rejets, erreurIA, theme };
   }
 
@@ -677,6 +738,7 @@ brouillon.
     systemPrompt, userPrompt, listeCommandes,
     extraireJSON, controler, nommeUneCommande,
     preparer, verifier, reussi, selectionner, generer, secours, texteDefi,
+    decrire, renumeroter,
   };
 })();
 

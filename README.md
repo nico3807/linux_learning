@@ -83,6 +83,7 @@ Le jeu est 100 % statique (HTML/CSS/JavaScript, sans framework ni build) :
 | `certificat` | télécharge le certificat PDF (mention « Non terminé » avant la fin) |
 | `quete-ia` | après les 18 missions : lance la Quête IA (4 défis générés par une IA) |
 | `quete-ia --nouvelle` | abandonne la quête IA en cours et en génère une autre |
+| `verifier` | Quête IA : objectifs du défi en cours, remplis (✔) ou à faire (✘) |
 | `exit` / `logout` / `deconnexion` | sauvegarde la session et change d'étudiant |
 | `reset --confirm` | recommence la partie de l'étudiant connecté |
 
@@ -118,6 +119,10 @@ consignes à lire dans `~/missions/quete_ia_N.txt`, `indice`, `mission`,
   solution** dans une copie invisible du terminal : il ne garde que les
   défis faisables avec les commandes simulées et pas déjà réussis
   d'avance. La solution n'est ensuite ni affichée ni sauvegardée.
+- **Numérotation** : le défi N travaille toujours dans `~/quete_ia/defi_N`
+  (et `/var/www/html/defi_N.html`), même si l'IA a écarté un de ses défis.
+- **`verifier`** : liste les objectifs du défi en cours (✔ rempli / ✘ à
+  faire), sans dévoiler la commande attendue ni les droits à calculer.
 - **Défis de secours** : si l'IA est injoignable ou propose trop peu de
   défis valides, des défis préparés à l'avance complètent la quête.
 - **Certificat** : après les 18 missions, le certificat est délivré. La

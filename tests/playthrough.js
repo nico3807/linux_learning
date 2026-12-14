@@ -57,6 +57,8 @@ assert(s0.finished === false && s0.missionsDone === 0, 'getStats avant la fin : 
 assert(s0.ia === null, 'Avant la fin des 18 missions : pas de rubrique Quête IA sur l\'attestation');
 out = run('quete-ia');
 assert(out.includes('après les 18 missions') && !game.state.ia, 'quete-ia avant la fin : verrouillée');
+out = run('verifier');
+assert(out.includes('après les 18 missions') && out.includes('mission'), 'verifier pendant les missions : renvoie vers « mission »');
 out = run('cat README.txt');
 assert(out.includes('mission_01.txt'), 'README oriente vers la mission 1');
 out = run('cat missions/mission_01.txt');
@@ -399,12 +401,19 @@ assert(ia.defis.map(d => d.titre).join('|') === 'La playlist de la webradio|Le m
 assert(ia.nbSecours === 0 && ia.defis.every(d => d.source === 'ia'), 'Aucun défi de secours nécessaire');
 assert(!JSON.stringify(ia).includes('solution'), 'Les solutions ne sont ni gardées ni sauvegardées');
 assert(game.fs.isFile('/home/etudiant/missions/quete_ia_1.txt'), 'Consignes du défi 1 écrites dans ~/missions');
+assert(ia.defis[1].consigne.includes('~/quete_ia/defi_2/reponse.txt') && !JSON.stringify(ia.defis[1]).includes('defi_5'),
+  'Renumérotation : le défi 2 travaille dans defi_2 (et non defi_5 choisi par l\'IA)');
+assert(ia.defis[2].verifs.some(c => c.chemin === '/var/www/html/defi_3.html') && ia.defis[3].setup[0].chemin.includes('/quete_ia/defi_4/'),
+  'Renumérotation : page web defi_3.html, dossier defi_4 pour le défi 4');
 
+/** Numéros de dossier après renumérotation (le défi N travaille dans defi_N). */
+let RENUM = { defi_5: 'defi_2', defi_6: 'defi_3', defi_7: 'defi_4' };
+const ren = (t) => t.replace(/\b(?:defi|secours)_\d+(?!\d)/g, (j) => RENUM[j] || j);
 /** Joue une ligne de solution (chaîne ou étape d'éditeur). */
 function jouer(l) {
-  if (typeof l === 'string') return run(l);
+  if (typeof l === 'string') return run(ren(l));
   editorRequest = null;
-  run(`${l.sudo ? 'sudo ' : ''}nano ${l.editeur}`);
+  run(`${l.sudo ? 'sudo ' : ''}nano ${ren(l.editeur)}`);
   game.saveFromEditor(editorRequest.path, l.contenu, editorRequest.user);
   return '';
 }
@@ -422,7 +431,14 @@ out = run('indice');
 assert(out.includes('Quête IA, défi 2') && out.includes('Cherche dans le contenu'), 'indice : indices du défi IA en cours');
 out = run('mission');
 assert(out.includes('quete_ia_2.txt'), 'mission : rappelle le défi IA en cours');
-run(`echo "ZEPHYR" > ${D}/defi_5/reponse.txt`);
+out = run('verifier');
+assert(out.includes('défi 2/4') && out.includes('✘') && out.includes('~/quete_ia/defi_2/reponse.txt contient « ZEPHYR »'),
+  'verifier : liste les objectifs du défi en cours (✘ à faire)');
+assert(out.includes('commande attendue') && !out.includes('grep'), 'verifier : ne dévoile pas la commande attendue');
+run(`echo "ZEPHYR" > ${D}/defi_2/reponse.txt`);
+out = run('verifier');
+assert(out.includes('✔ ~/quete_ia/defi_2/reponse.txt contient') && out.includes('1/2 objectif'),
+  'verifier : objectif rempli (✔) et compte des objectifs');
 surDefi(2, 'Bonne réponse sans avoir cherché : pas validé (commande de recherche exigée)');
 jouer(DEFIS_IA[4].solution[0]);
 surDefi(3, 'Recherche faite : défi IA 2 validé');
@@ -435,6 +451,8 @@ assert(out.includes('18/18') && out.includes('Quête IA : 3/4 défis réussis'),
 const stEnCours = game.getStats().ia;
 assert(stEnCours.certifiee === false && stEnCours.commencee === true && stEnCours.reussis === 3,
   'Quête IA en cours (3/4) : figure comme NON certifiée');
+out = run('verifier');
+assert(out.includes('droits demandés') && !out.includes('750'), 'verifier : ne dévoile pas les droits numériques à calculer');
 const avantFin = certModalOpened;
 jouer(DEFIS_IA[6].solution[0]);
 assert(game.state.ia.status === 'active', 'chmod seul : pas encore validé');
@@ -474,7 +492,12 @@ assert(ia2.status === 'active' && ia2.defis.length === 4 && ia2.defis.every(d =>
 assert(outputLog.join('').includes('pas disponible') && outputLog.join('').includes('défis de secours'),
   'L\'étudiant est prévenu que l\'IA n\'est pas disponible');
 assert(ia2.theme === null, 'Défis de secours : pas de thème inventé');
-assert(!game.fs.exists('/home/etudiant/quete_ia/defi_1'), 'Nouvelle quête : ancien dossier ~/quete_ia vidé');
+assert(!game.fs.exists('/home/etudiant/quete_ia/defi_1/playlist.txt') && !game.fs.exists('/home/etudiant/quete_ia/defi_4/monter.sh'),
+  'Nouvelle quête : ancien dossier ~/quete_ia vidé');
+assert(ia2.defis.every((d, i) => !JSON.stringify(d).includes('secours_')
+  && (!d.consigne.includes('quete_ia/') || d.consigne.includes(`quete_ia/defi_${i + 1}`))),
+  'Défis de secours renumérotés : le défi N travaille dans defi_N');
+RENUM = { secours_1: 'defi_1', secours_2: 'defi_2', secours_3: 'defi_3', secours_4: 'defi_4' };
 Q.SECOURS.forEach((defi, i) => {
   defi.solution.forEach(jouer);
   if (i < 3) surDefi(i + 2, `Défi de secours ${i + 1} réussi`);

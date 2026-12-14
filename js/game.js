@@ -396,6 +396,7 @@ Rappels utiles à tout moment :
         print(`✨ L'IA a créé ta quête sur le thème : ${res.theme}.`, 'success');
       }
       print('🎓 Réussis les 4 défis : la Quête IA sera alors certifiée sur ton certificat PDF.', 'info');
+      print('🔎 À tout moment, tape « verifier » pour voir les objectifs remplis (✔) et ceux à faire (✘).', 'info');
       this.startIADefi(0);
       this.save();
       this.ui.onStateChange && this.ui.onStateChange();
@@ -415,6 +416,39 @@ Rappels utiles à tout moment :
       this.ui.print(`📬 Quête IA — défi ${i + 1}/${ia.defis.length} débloqué : « ${d.titre} »`, 'mission');
       this.ui.print(`   Lis les consignes dans le fichier ${V.pretty(fichier)}`, 'mission');
       this.ui.onStateChange && this.ui.onStateChange();
+    }
+
+    /**
+     * Commande « verifier » : liste les objectifs du défi IA en cours,
+     * remplis (✔) ou à faire (✘), sans dévoiler la commande attendue.
+     */
+    verifyAIDefi(ctx) {
+      if (!this.finished) {
+        ctx.sink.line('🔎 La commande « verifier » sert pendant la Quête IA, après les 18 missions.', 'info');
+        ctx.sink.line('   Pour une mission, relis ses objectifs avec « mission » et demande un « indice ».', 'info');
+        return;
+      }
+      const d = this.iaDefi();
+      if (!d) {
+        ctx.sink.line(this.iaLoading
+          ? '⏳ L\'IA prépare encore tes défis, patiente un peu...'
+          : '🔎 Aucun défi IA en cours. Tape « quete-ia » pour lancer une quête.', 'info');
+        return;
+      }
+      const ia = this.state.ia;
+      const env = { fs: this.fs, state: this.state, cwd: this.cwd };
+      ctx.sink.line(`🔎 Quête IA — défi ${ia.index + 1}/${ia.defis.length} « ${d.titre} » : où en es-tu ?`, 'mission');
+      let remplis = 0;
+      d.verifs.forEach((c) => {
+        let ok = false;
+        try { ok = Q.verifier(env, c); } catch { ok = false; }
+        if (ok) remplis++;
+        ctx.sink.line(`   ${ok ? '✔' : '✘'} ${Q.decrire(c)}`, ok ? 'success' : 'error');
+      });
+      ctx.sink.line(remplis === d.verifs.length
+        ? '   Tous les objectifs sont remplis !'
+        : `   ${remplis}/${d.verifs.length} objectif(s) rempli(s). Relis la consigne pour les ✘ (« mission »), ou demande un « indice ».`,
+      'info');
     }
 
     /** Après chaque commande (jeu terminé) : vérifie le défi IA en cours. */
