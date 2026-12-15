@@ -292,6 +292,13 @@ l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
 - Le certificat PDF est établi au nom saisi à l'identification : faire
   vérifier l'orthographe au démarrage (elle figure sur le document remis).
 
+## Enquête de satisfaction (Moodle)
+
+`docs/enquete_satisfaction_moodle_feedback.xml` : 23 questions sur 5 pages
+(utilisation, intérêt et facilité, aide, exercices, améliorations), à importer
+dans une activité **Feedback** de Moodle : onglet *Questions* → *Importer des
+questions*. Penser à régler l'activité en **anonyme** dans ses paramètres.
+
 ## Personnalisation rapide
 
 - **Logos du certificat** : remplacer `assets/logo_UM_hack26.png`

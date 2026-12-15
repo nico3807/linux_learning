@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<FEEDBACK VERSION="200701" COMMENT="XML-Importfile for mod/feedback">
+     <ITEMS>
+          <ITEM TYPE="label" REQUIRED="0">
+               <ITEMID><![CDATA[1]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[<p><strong>Enquête de satisfaction — MMI Linux Quest</strong></p><p>Ce questionnaire porte sur le jeu « MMI Linux Quest » utilisé en R1.13 Hébergement. Il prend environ 5 minutes. Réponds sincèrement : tes réponses servent uniquement à améliorer le jeu.</p><p><em>Partie 1/5 — Ton utilisation du jeu</em></p>]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[2]]></ITEMID>
+               <ITEMTEXT><![CDATA[Où as-tu utilisé MMI Linux Quest ? (plusieurs réponses possibles)]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q01_lieux]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[c>>>>>En séance de TP|Chez moi ou hors séance, sur un ordinateur|Sur un téléphone ou une tablette]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[3]]></ITEMID>
+               <ITEMTEXT><![CDATA[Jusqu'où es-tu allé(e) dans le jeu ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q02_avancement]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>Missions 1 à 5|Missions 6 à 10|Missions 11 à 17|Les 18 missions, sans la Quête IA|Les 18 missions et une partie de la Quête IA|Tout : 18 missions et Quête IA certifiée]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[4]]></ITEMID>
+               <ITEMTEXT><![CDATA[Combien de temps as-tu passé sur le jeu au total (environ) ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q03_temps]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>Moins d'1 heure|Entre 1 et 2 heures|Entre 2 et 4 heures|Plus de 4 heures]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[5]]></ITEMID>
+               <ITEMTEXT><![CDATA[Avant le jeu, avais-tu déjà utilisé un terminal (ligne de commande) ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q04_experience]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>Jamais|Un peu (quelques commandes)|Régulièrement]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="pagebreak" REQUIRED="0">
+               <ITEMID><![CDATA[6]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="label" REQUIRED="0">
+               <ITEMID><![CDATA[7]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[<p><em>Partie 2/5 — Intérêt et facilité d'utilisation.</em> Indique ton degré d'accord avec chaque affirmation.</p>]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[8]]></ITEMID>
+               <ITEMTEXT><![CDATA[Le jeu m'a aidé(e) à comprendre et à retenir les commandes Linux.]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q05_retenir]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[9]]></ITEMID>
+               <ITEMTEXT><![CDATA[Le scénario (ta SAÉ 1.05, ton site web, le serveur Apache) rend les missions plus motivantes.]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q06_scenario]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[10]]></ITEMID>
+               <ITEMTEXT><![CDATA[Après le jeu, je me sens capable de travailler dans le terminal d'un vrai serveur Linux (Killercoda, serveur de l'IUT).]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q07_vrai_serveur]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[11]]></ITEMID>
+               <ITEMTEXT><![CDATA[Le jeu est facile à prendre en main (terminal, barre du haut, boutons, sauvegarde).]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q08_interface]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[12]]></ITEMID>
+               <ITEMTEXT><![CDATA[Les consignes des missions sont claires : je comprends ce qui est attendu.]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q09_consignes]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[13]]></ITEMID>
+               <ITEMTEXT><![CDATA[Devoir taper toutes les commandes (copier-coller bloqué) m'a aidé(e) à les retenir.]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q10_copier_coller]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="pagebreak" REQUIRED="0">
+               <ITEMID><![CDATA[14]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="label" REQUIRED="0">
+               <ITEMID><![CDATA[15]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[<p><em>Partie 3/5 — L'aide apportée par le jeu</em></p>]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[16]]></ITEMID>
+               <ITEMTEXT><![CDATA[Quelles aides as-tu utilisées ? (plusieurs réponses possibles)]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q11_aides_utilisees]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[c>>>>>La commande aide (liste des commandes)|La commande man (manuel d'une commande)|La commande indice|La commande mission (rappel des consignes)|Le bouton Commandes (mémo)|Le bouton Arborescence (schéma)|La commande verifier (Quête IA)|Mes camarades|L'enseignant(e)|Aucune aide]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[17]]></ITEMID>
+               <ITEMTEXT><![CDATA[En général, les indices (commande indice) étaient :]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q12_indices]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>Trop vagues : ils ne m'aidaient pas vraiment|Utiles : juste ce qu'il faut pour avancer|Trop précis : ils donnaient presque la réponse|Je ne les ai pas utilisés]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[18]]></ITEMID>
+               <ITEMTEXT><![CDATA[Le fait que les consignes ne donnent pas la commande à taper m'a obligé(e) à chercher, et m'a fait progresser.]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q13_chercher]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="textarea" REQUIRED="0">
+               <ITEMID><![CDATA[19]]></ITEMID>
+               <ITEMTEXT><![CDATA[Qu'est-ce qui t'a le plus aidé(e) ? Et qu'est-ce qui manquait dans l'aide du jeu ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q14_aide_libre]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[60|5]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="pagebreak" REQUIRED="0">
+               <ITEMID><![CDATA[20]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="label" REQUIRED="0">
+               <ITEMID><![CDATA[21]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[<p><em>Partie 4/5 — Les sujets des exercices</em></p>]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[22]]></ITEMID>
+               <ITEMTEXT><![CDATA[Dans l'ensemble, le niveau des 18 missions était :]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q15_niveau]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>Trop facile|Plutôt facile|Bien adapté|Plutôt difficile|Trop difficile]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="0">
+               <ITEMID><![CDATA[23]]></ITEMID>
+               <ITEMTEXT><![CDATA[Quelle mission t'a posé le plus de difficultés ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q16_mission_difficile]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[d>>>>>Mission 1 — Premiers pas dans le terminal|Mission 2 — Se déplacer dans l'arborescence|Mission 3 — Créer son espace de projet (SAÉ 105)|Mission 4 — Ranger ses fichiers (copier / déplacer)|Mission 5 — Faire le ménage (supprimer)|Mission 6 — Écrire dans des fichiers (redirections)|Mission 7 — Chercher une aiguille dans une botte de fichiers|Mission 8 — Droits et exécution de scripts|Mission 9 — Devenir super-utilisateur|Mission 10 — Démarrer et tester le serveur web (panne à diagnostiquer)|Mission 11 — Publier sa page web|Mission 12 — Analyser des fichiers|Mission 13 — Retrouver ses fichiers|Mission 14 — Rédiger avec l'éditeur de texte|Mission 15 — Les droits en notation numérique|Mission 16 — Explorer la configuration du serveur|Mission 17 — Publier une deuxième page web|Mission 18 — Validation finale|Aucune en particulier]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoicerated" REQUIRED="1">
+               <ITEMID><![CDATA[24]]></ITEMID>
+               <ITEMTEXT><![CDATA[Les sujets des missions m'ont paru utiles pour mes futurs projets web (hébergement, mise en ligne d'un site).]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q17_interet_sujets]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>1####Pas du tout d'accord|2####Plutôt pas d'accord|3####Ni d'accord ni pas d'accord|4####Plutôt d'accord|5####Tout à fait d'accord]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[25]]></ITEMID>
+               <ITEMTEXT><![CDATA[Les défis de la Quête IA (après les 18 missions) étaient :]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q18_quete_ia]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>Trop faciles|Bien adaptés|Trop difficiles|Parfois incompréhensibles ou bloquants|Je n'ai pas commencé la Quête IA]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="pagebreak" REQUIRED="0">
+               <ITEMID><![CDATA[26]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="label" REQUIRED="0">
+               <ITEMID><![CDATA[27]]></ITEMID>
+               <ITEMTEXT><![CDATA[]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[<p><em>Partie 5/5 — Bilan et axes d'amélioration</em></p>]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="0">
+               <ITEMID><![CDATA[28]]></ITEMID>
+               <ITEMTEXT><![CDATA[Qu'aimerais-tu voir ajouter au jeu ? (plusieurs réponses possibles)]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q19_ajouts]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[c>>>>>Plus de missions|Des missions plus difficiles|Une explication détaillée après chaque mission|Un mode révision avant l'évaluation|Des badges ou un classement|Un mode à deux (binôme)|Une version plus confortable sur téléphone|Rien de particulier]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="numeric" REQUIRED="1">
+               <ITEMID><![CDATA[29]]></ITEMID>
+               <ITEMTEXT><![CDATA[Quelle note globale donnes-tu au jeu, de 0 (très mauvais) à 10 (excellent) ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q20_note]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[0|10]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="multichoice" REQUIRED="1">
+               <ITEMID><![CDATA[30]]></ITEMID>
+               <ITEMTEXT><![CDATA[Conseillerais-tu ce jeu aux étudiants de MMI de l'an prochain ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q21_recommander]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[r>>>>>Oui, sans hésiter|Plutôt oui|Plutôt non|Non]]></PRESENTATION>
+               <OPTIONS><![CDATA[h]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="textarea" REQUIRED="0">
+               <ITEMID><![CDATA[31]]></ITEMID>
+               <ITEMTEXT><![CDATA[Qu'as-tu le plus aimé dans le jeu ?]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q22_aime]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[60|5]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+          <ITEM TYPE="textarea" REQUIRED="0">
+               <ITEMID><![CDATA[32]]></ITEMID>
+               <ITEMTEXT><![CDATA[Que faudrait-il améliorer en priorité ? (mission confuse, bug, idée, remarque...)]]></ITEMTEXT>
+               <ITEMLABEL><![CDATA[Q23_ameliorer]]></ITEMLABEL>
+               <PRESENTATION><![CDATA[60|5]]></PRESENTATION>
+               <OPTIONS><![CDATA[]]></OPTIONS>
+               <DEPENDITEM><![CDATA[0]]></DEPENDITEM>
+               <DEPENDVALUE><![CDATA[]]></DEPENDVALUE>
+          </ITEM>
+     </ITEMS>
+</FEEDBACK>
