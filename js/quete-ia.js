@@ -39,6 +39,40 @@ const QueteIA = (() => {
     'Relis la consigne ligne par ligne : chaque objectif correspond à une commande déjà utilisée dans les 18 missions. Pense aussi à la vérification finale demandée.',
   ];
 
+  /* Commandes interchangeables pour une vérification « commande_utilisee » :
+   * la consigne ne nomme jamais la commande, donc toute commande qui fait
+   * la même chose compte (afficher un dossier : ls ou tree ; synonymes). */
+  const EQUIVALENTS = [['ls', 'tree'], ['apt', 'apt-get'], ['systemctl', 'service']];
+
+  function commandeUtilisee(used, nom) {
+    if (used.has(nom)) return true;
+    const groupe = EQUIVALENTS.find(g => g.includes(nom));
+    return !!groupe && groupe.some(n => used.has(n));
+  }
+
+  /**
+   * Une vérification doit porter sur un fichier ou un dossier que l'étudiant
+   * peut connaître : nommé dans le titre ou la consigne, ou présent dans ce
+   * que le défi prépare (à découvrir en explorant). Vaut pour son nom et pour
+   * le nom de son dossier parent. Retourne la raison d'un écart, ou null.
+   */
+  function incoherence(titre, consigne, setup, verifs) {
+    const texte = `${titre}\n${consigne}`.toLowerCase();
+    const prepares = new Set();
+    for (const s of setup) if (s.chemin) s.chemin.toLowerCase().split('/').forEach(seg => prepares.add(seg));
+    const racines = new Set(['', 'home', 'etudiant', 'quete_ia', 'var', 'www', 'html', 'etc', 'apache2']);
+    const connu = nom => racines.has(nom) || /^(defi|secours)_\d+$/.test(nom) || prepares.has(nom) || texte.includes(nom);
+    for (const c of verifs) {
+      if (!c.chemin) continue;
+      const segs = c.chemin.toLowerCase().split('/');
+      const nom = segs[segs.length - 1];
+      const parent = segs.length > 1 ? segs[segs.length - 2] : '';
+      if (!connu(nom)) return `« ${nom} » n'apparaît pas dans la consigne`;
+      if (!connu(parent)) return `le dossier « ${parent} » n'apparaît pas dans la consigne`;
+    }
+    return null;
+  }
+
   /* Commandes interdites dans une solution (jeu, interactif, sortie) */
   const SOLUTION_INTERDITES = ['nano', 'quete-ia', 'reset', 'exit', 'logout', 'deconnexion',
     'certificat', 'indice', 'mission', 'progression', 'aide', 'help', 'clear', 'verifier'];
@@ -133,7 +167,9 @@ RÈGLES IMPÉRATIVES :
    Mauvais 3e indice (interdit) : « Lance chmod 600 sur notes.txt puis ls -l sur le dossier. »
    Bon 3e indice : « Avec la commande qui modifie les droits, calcule 6-0-0 pour notes.txt ; termine par la liste détaillée du dossier (option « format long », voir son manuel). »
 7. Avant de répondre, relis chaque titre, consigne et indice : s'il contient un nom de commande, réécris la phrase en décrivant l'action.
-8. Respecte strictement le format JSON et les types listés ci-dessus. Chemins sans espace ni accent.`;
+8. Chaque vérification porte sur un fichier ou un dossier nommé dans la consigne (ou présent dans le setup, à découvrir) : jamais sur un élément dont l'étudiant ne peut pas deviner le nom ou l'emplacement.
+9. N'utilise « commande_utilisee » que si UNE SEULE commande permet l'action demandée (par exemple chercher un texte dans le contenu des fichiers). Pour « affiche le contenu ou la structure d'un dossier », plusieurs commandes conviennent : préfère « droits_affiches » si les droits comptent, sinon aucune vérification d'affichage.
+10. Respecte strictement le format JSON et les types listés ci-dessus. Chemins sans espace ni accent.`;
   }
 
   function userPrompt(theme) {
@@ -264,6 +300,10 @@ RÈGLES IMPÉRATIVES :
       verifs.push(c);
     }
 
+    /* cohérence : les vérifications ne portent que sur ce que la consigne annonce */
+    const ecart = incoherence(brut.titre, brut.consigne, setup, verifs);
+    if (ecart) return err(`vérification sans rapport avec la consigne : ${ecart}`);
+
     /* solution */
     if (!Array.isArray(brut.solution) || !brut.solution.length || brut.solution.length > 25) return err('solution invalide');
     const solution = [];
@@ -339,7 +379,7 @@ RÈGLES IMPÉRATIVES :
       case 'ne_contient_pas': return !!estF && !node.content.toLowerCase().includes(c.texte.toLowerCase());
       case 'nb_lignes_min': return !!estF && node.content.split('\n').filter(l => l.trim() !== '').length >= c.n;
       case 'droits': return !!node && node.perms === c.valeur;
-      case 'commande_utilisee': return state.used.has(c.nom);
+      case 'commande_utilisee': return commandeUtilisee(state.used, c.nom);
       case 'fichier_affiche': return !!estF && verif.cat && verif.cat[c.chemin] === node.content;
       case 'droits_affiches': return !!node && verif.perms && verif.perms[c.chemin] === node.perms;
       case 'page_testee': return !!estF && verif.curl && verif.curl[c.chemin] === node.content;

@@ -475,6 +475,26 @@ assert(rIndice.defi && rIndice.indicesRemplaces === 1 && !Q.nommeUneCommande(rIn
   'Un indice qui nomme une commande est remplacé, le défi reste jouable');
 const consigneFautive = { ...DEFIS_IA[6], consigne: 'Fais un chmod 750 sur le script.' };
 assert(Q.controler(consigneFautive, S.COMMANDS).erreur, 'Une consigne qui nomme une commande fait rejeter le défi');
+const envCmd = (cmds) => ({ fs: game.fs, cwd: '/home/etudiant', state: { used: new Set(cmds), services: {}, verif: {} } });
+assert(Q.verifier(envCmd(['tree']), { type: 'commande_utilisee', nom: 'ls' })
+  && Q.verifier(envCmd(['ls']), { type: 'commande_utilisee', nom: 'tree' }),
+  'Afficher un dossier : ls et tree sont acceptés l\'un pour l\'autre');
+assert(Q.verifier(envCmd(['service']), { type: 'commande_utilisee', nom: 'systemctl' })
+  && !Q.verifier(envCmd(['cat']), { type: 'commande_utilisee', nom: 'ls' }),
+  'Synonymes acceptés (service / systemctl), mais pas une commande sans rapport');
+const defiCoherent = {
+  titre: 'Le dossier client', consigne: 'Dans ~/quete_ia/defi_1, crée clients/lumiere/visuels et un fichier vide brief.txt dans clients/lumiere.',
+  indices: ['a', 'b', 'c'], setup: [{ type: 'dossier', chemin: '~/quete_ia/defi_1' }],
+  verifs: [{ type: 'est_fichier', chemin: '~/quete_ia/defi_1/clients/lumiere/brief.txt' }],
+  solution: ['mkdir -p ~/quete_ia/defi_1/clients/lumiere/visuels', 'touch ~/quete_ia/defi_1/clients/lumiere/brief.txt'],
+};
+assert(Q.controler(defiCoherent, S.COMMANDS).defi, 'Vérification sur un fichier nommé dans la consigne : défi accepté');
+const defiIncoherent = { ...defiCoherent, verifs: [{ type: 'est_fichier', chemin: '~/quete_ia/defi_1/clients/lumiere/textes/brief.txt' }],
+  solution: ['mkdir -p ~/quete_ia/defi_1/clients/lumiere/textes', 'touch ~/quete_ia/defi_1/clients/lumiere/textes/brief.txt'] };
+const rInc = Q.controler(defiIncoherent, S.COMMANDS);
+assert(rInc.erreur && rInc.erreur.includes('textes'), 'Vérification sur un dossier que la consigne ne nomme pas : défi écarté');
+assert(Q.controler(Q.SECOURS[2], S.COMMANDS).defi,
+  'Fichiers à découvrir (présents dans la préparation, pas nommés dans la consigne) : acceptés');
 const exemple = require('./fixtures/reponse_ia_exemple.json');
 const resReel = await Q.generer({ appelerIA: async () => ({ texte: exemple.texte }), Shell: S, fs: game.fs, state: game.state });
 assert(resReel.defis.length === 4 && resReel.nbSecours === 0,

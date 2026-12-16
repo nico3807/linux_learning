@@ -130,6 +130,11 @@ consignes à lire dans `~/missions/quete_ia_N.txt`, `indice`, `mission`,
   (et `/var/www/html/defi_N.html`), même si l'IA a écarté un de ses défis.
 - **`verifier`** : liste les objectifs du défi en cours (✔ rempli / ✘ à
   faire), sans dévoiler la commande attendue ni les droits à calculer.
+- **Cohérence consigne / vérifications** : un défi est écarté si une de ses
+  vérifications porte sur un fichier ou un dossier que la consigne ne nomme
+  pas (et que le défi ne prépare pas). Quand une vérification exige une
+  commande, les commandes équivalentes comptent aussi (`ls` / `tree`,
+  `apt` / `apt-get`, `systemctl` / `service`).
 - **Défis de secours** : si l'IA est injoignable ou propose trop peu de
   défis valides, des défis préparés à l'avance complètent la quête.
 - **Certificat** : après les 18 missions, le certificat est délivré. La

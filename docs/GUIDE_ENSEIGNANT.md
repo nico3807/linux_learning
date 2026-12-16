@@ -231,6 +231,9 @@ l'autre : **il n'y a donc pas de solution type** à donner. Pour aider un
   ~/quete_ia/defi_1/clients/cafe_lumiere/brief.txt existe ». La commande
   attendue et les droits numériques ne sont jamais dévoilés.
 - Le défi N travaille toujours dans `~/quete_ia/defi_N`.
+- Un défi dont une vérification porte sur un fichier ou un dossier absent de
+  la consigne est écarté avant d'être proposé. Pour « afficher un dossier »,
+  `ls` et `tree` sont acceptés indifféremment.
 - Si l'IA est injoignable (réseau, quota), 4 **défis de secours** fixes
   sont proposés à la place : la note cachée (fichiers cachés +
   redirection), le dossier de presse (`chmod 600` / `755` + `ls -l`), le
